@@ -14,6 +14,7 @@ import { MenuPage } from './pages/MenuPage';
 import { Toaster } from './components/ui/sonner';
 import { useEffect } from 'react';
 import { useStore } from './lib/store';
+import ReloadPrompt from './components/ReloadPrompt'; // <-- 1. IMPORT KOMPONEN
 
 export default function App() {
   const theme = useStore((state) => state.theme);
@@ -61,6 +62,7 @@ export default function App() {
         
         <BottomNav />
         <Toaster />
+        <ReloadPrompt /> {/* <-- 2. TAMBAHKAN KOMPONEN DI SINI */}
       </div>
     </BrowserRouter>
   );
