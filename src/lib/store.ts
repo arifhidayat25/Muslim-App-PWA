@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { KhatamTarget } from './khatam-calculator';
+import { getTotalAyahsRead } from './khatam-calculator';
 
 interface User {
   name: string;
@@ -28,6 +30,28 @@ interface Location {
   lon: number;
 }
 
+interface ReadSession {
+  id: string;
+  date: string; // ISO date
+  surahNumber: number;
+  surahName: string;
+  ayahsRead: number[];
+  totalAyahs: number;
+  duration: number; // seconds
+  startTime: string;
+  endTime: string;
+}
+
+interface CustomDzikr {
+  id: string;
+  title: string;
+  arabic?: string;
+  latin?: string;
+  translation?: string;
+  targetCount: number;
+  createdAt: string;
+}
+
 interface AppState {
   user: User;
   theme: 'light' | 'dark' | 'auto';
@@ -37,6 +61,15 @@ interface AppState {
   dhikrHistory: DhikrCount[];
   lastReadSurah: number;
   notificationsEnabled: boolean;
+  
+  // Custom Dzikr
+  customDzikrs: CustomDzikr[];
+  
+  // Khatam Target
+  khatamTarget: KhatamTarget | null;
+  
+  // Read History
+  readSessions: ReadSession[];
   
   // Actions
   setUser: (user: User) => void;
@@ -49,6 +82,25 @@ interface AppState {
   setLastReadSurah: (surahNumber: number) => void;
   setNotificationsEnabled: (enabled: boolean) => void;
   resetDailyDhikr: () => void;
+  
+  // Custom Dzikr Actions
+  addCustomDzikr: (dzikr: CustomDzikr) => void;
+  removeCustomDzikr: (id: string) => void;
+  editCustomDzikr: (id: string, updates: Partial<CustomDzikr>) => void;
+  
+  // Khatam Actions
+  setKhatamTarget: (target: KhatamTarget) => void;
+  updateKhatamProgress: (surahNumber: number, ayahNumber: number) => void;
+  completeKhatam: () => void;
+  
+  // Read History Actions
+  addReadSession: (session: ReadSession) => void;
+  getReadStats: () => {
+    totalSessions: number;
+    totalAyahs: number;
+    totalDuration: number;
+    currentStreak: number;
+  };
 }
 
 export const useStore = create<AppState>()(
@@ -67,6 +119,15 @@ export const useStore = create<AppState>()(
       dhikrHistory: [],
       lastReadSurah: 1,
       notificationsEnabled: true,
+      
+      // Custom Dzikr
+      customDzikrs: [],
+      
+      // Khatam Target
+      khatamTarget: null,
+      
+      // Read History
+      readSessions: [],
 
       setUser: (user) => set({ user }),
       setTheme: (theme) => set({ theme }),
@@ -111,6 +172,94 @@ export const useStore = create<AppState>()(
         set((state) => ({
           dhikrHistory: state.dhikrHistory.filter(h => h.date !== today)
         }));
+      },
+      
+      // Custom Dzikr Actions
+      addCustomDzikr: (dzikr) => set((state) => ({
+        customDzikrs: [dzikr, ...state.customDzikrs]
+      })),
+      
+      removeCustomDzikr: (id) => set((state) => ({
+        customDzikrs: state.customDzikrs.filter(d => d.id !== id)
+      })),
+      
+      editCustomDzikr: (id, updates) => set((state) => ({
+        customDzikrs: state.customDzikrs.map(d => 
+          d.id === id ? { ...d, ...updates } : d
+        )
+      })),
+      
+      // Khatam Actions
+      setKhatamTarget: (target) => set({ khatamTarget: target }),
+      
+      updateKhatamProgress: (surahNumber, ayahNumber) => set((state) => {
+        if (!state.khatamTarget) return state;
+        
+        const completedAyahs = getTotalAyahsRead(surahNumber, ayahNumber);
+        
+        return {
+          khatamTarget: {
+            ...state.khatamTarget,
+            completedAyahs,
+            currentSurah: surahNumber,
+            currentAyah: ayahNumber,
+            updatedAt: new Date().toISOString()
+          }
+        };
+      }),
+      
+      completeKhatam: () => set((state) => {
+        if (!state.khatamTarget) return state;
+        
+        return {
+          khatamTarget: {
+            ...state.khatamTarget,
+            completedAyahs: 6236,
+            isActive: false,
+            updatedAt: new Date().toISOString()
+          }
+        };
+      }),
+      
+      // Read History Actions
+      addReadSession: (session) => set((state) => ({
+        readSessions: [...state.readSessions, session]
+      })),
+      
+      getReadStats: () => {
+        const sessions = get().readSessions;
+        
+        const totalSessions = sessions.length;
+        const totalAyahs = sessions.reduce((sum, s) => sum + s.totalAyahs, 0);
+        const totalDuration = sessions.reduce((sum, s) => sum + s.duration, 0);
+        
+        // Calculate streak
+        const sortedSessions = [...sessions].sort((a, b) => 
+          new Date(b.date).getTime() - new Date(a.date).getTime()
+        );
+        
+        let currentStreak = 0;
+        const today = new Date().toISOString().split('T')[0];
+        let checkDate = new Date(today);
+        
+        for (const session of sortedSessions) {
+          const sessionDate = session.date.split('T')[0];
+          const expectedDate = checkDate.toISOString().split('T')[0];
+          
+          if (sessionDate === expectedDate) {
+            currentStreak++;
+            checkDate.setDate(checkDate.getDate() - 1);
+          } else {
+            break;
+          }
+        }
+        
+        return {
+          totalSessions,
+          totalAyahs,
+          totalDuration,
+          currentStreak
+        };
       }
     }),
     {

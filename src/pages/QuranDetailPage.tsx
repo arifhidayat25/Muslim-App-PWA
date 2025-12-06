@@ -17,7 +17,7 @@ export function QuranDetailPage() {
   const surahNumber = parseInt(id || '1');
 
   // Zustand state management
-  const { setLastReadSurah, addBookmark, bookmarks } = useStore();
+  const { setLastReadSurah, addBookmark, bookmarks, updateKhatamProgress, khatamTarget } = useStore();
 
   // Fetching data
   const { surahDetail, loading, error } = useSurahDetail(surahNumber);
@@ -28,15 +28,37 @@ export function QuranDetailPage() {
   const [currentAudioUrl, setCurrentAudioUrl] = useState<string | null>(null);
   const [currentPlayingVerse, setCurrentPlayingVerse] = useState<number | null>(null);
   const [audioMode, setAudioMode] = useState<'full' | 'verse'>('full');
+  
+  // Hafalan Mode state
+  const [showArabic, setShowArabic] = useState(true);
+  const [showLatin, setShowLatin] = useState(true);
+  const [showTranslation, setShowTranslation] = useState(true);
+  
+  // Test Mode state
+  const [isTestMode, setIsTestMode] = useState(false);
+  const [testDifficulty, setTestDifficulty] = useState<'easy' | 'hard'>('easy');
+  const [revealedWords, setRevealedWords] = useState<Set<string>>(new Set());
+
+  // Reset revealed words when changing difficulty or toggling test mode
+  useEffect(() => {
+    setRevealedWords(new Set());
+  }, [testDifficulty, isTestMode, id]);
 
   useEffect(() => {
     // Set last read surah once data is loaded
     if (surahDetail) {
       setLastReadSurah(surahDetail.number);
+      
+      // Update Khatam progress if target is active
+      if (khatamTarget && khatamTarget.isActive) {
+        // Update to current surah, ayah 1 (user is reading this surah)
+        updateKhatamProgress(surahDetail.number, 1);
+      }
     }
     // Load available reciters
     setReciters(QuranService.getRecitations());
-  }, [surahDetail, setLastReadSurah]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [surahDetail]); // Only depend on surahDetail to avoid infinite loop
 
   // Effect to update the audio URL based on the selected mode
   useEffect(() => {
@@ -138,9 +160,80 @@ export function QuranDetailPage() {
             <ArrowLeft className="size-5" />
           </Button>
           <div className="flex-1">
-            <h2>{surahDetail.name}</h2>
-            <p className="opacity-90">{surahDetail.translation}</p>
+            <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-2xl font-bold">{surahDetail.name}</h1>
+          <Badge variant="secondary">{surahDetail.number}</Badge>
+        </div>
+        <p className="opacity-90">{surahDetail.translation} • {surahDetail.ayahs} Ayat</p>
+        
+        {/* Hafalan Mode Toggles */}
+        <div className="mt-4 flex flex-wrap gap-2 items-center">
+          <div className="flex gap-2 mr-4 border-r border-white/20 pr-4">
+            <Button
+              size="sm"
+              variant={isTestMode ? "default" : "outline"}
+              onClick={() => setIsTestMode(!isTestMode)}
+              className={isTestMode ? "bg-yellow-500 hover:bg-yellow-600 text-white border-yellow-400" : "bg-white/10 text-white/70 border-white/20 hover:bg-white/20"}
+            >
+              {isTestMode ? "📝 Exit Test" : "📝 Test Mode"}
+            </Button>
+            
+            {isTestMode && (
+              <div className="flex bg-white/10 rounded-lg p-1">
+                <button
+                  onClick={() => setTestDifficulty('easy')}
+                  className={`px-3 py-1 rounded text-xs font-medium transition-all ${
+                    testDifficulty === 'easy' 
+                      ? 'bg-white text-emerald-700' 
+                      : 'text-white/70 hover:text-white'
+                  }`}
+                >
+                  Easy
+                </button>
+                <button
+                  onClick={() => setTestDifficulty('hard')}
+                  className={`px-3 py-1 rounded text-xs font-medium transition-all ${
+                    testDifficulty === 'hard' 
+                      ? 'bg-white text-emerald-700' 
+                      : 'text-white/70 hover:text-white'
+                  }`}
+                >
+                  Hard
+                </button>
+              </div>
+            )}
           </div>
+
+          {!isTestMode && (
+            <>
+              <Button
+                size="sm"
+                variant={showArabic ? "default" : "outline"}
+                onClick={() => setShowArabic(!showArabic)}
+                className={showArabic ? "bg-white/20 hover:bg-white/30 text-white border-white/40" : "bg-white/10 text-white/70 border-white/20 hover:bg-white/20"}
+              >
+                {showArabic ? "✓" : "✗"} Arab
+              </Button>
+              <Button
+                size="sm"
+                variant={showLatin ? "default" : "outline"}
+                onClick={() => setShowLatin(!showLatin)}
+                className={showLatin ? "bg-white/20 hover:bg-white/30 text-white border-white/40" : "bg-white/10 text-white/70 border-white/20 hover:bg-white/20"}
+              >
+                {showLatin ? "✓" : "✗"} Latin
+              </Button>
+              <Button
+                size="sm"
+                variant={showTranslation ? "default" : "outline"}
+                onClick={() => setShowTranslation(!showTranslation)}
+                className={showTranslation ? "bg-white/20 hover:bg-white/30 text-white border-white/40" : "bg-white/10 text-white/70 border-white/20 hover:bg-white/20"}
+              >
+                {showTranslation ? "✓" : "✗"} Terjemahan
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
         </div>
         <div className="flex items-center justify-center gap-4">
           <Badge variant="secondary" className="bg-white/20 text-white border-0">{surahDetail.revelation}</Badge>
@@ -206,13 +299,80 @@ export function QuranDetailPage() {
                     </Button>
                   </div>
                 </div>
-              <p className="text-right text-2xl leading-loose font-mono mb-4">{verse.arabic}</p>
-              <p className="text-muted-foreground text-sm mb-2 italic">{verse.latin}</p>
-              <p className="text-sm">{verse.translation}</p>
+              {/* Arabic - Conditional or Test Mode */}
+              {(showArabic || isTestMode) && (
+                <div className="text-right text-2xl leading-loose font-mono mb-4" dir="rtl">
+                  {isTestMode ? (
+                    <TestModeText 
+                      text={verse.arabic} 
+                      verseKey={`${surahNumber}-${verse.number}`}
+                      difficulty={testDifficulty}
+                      revealedWords={revealedWords}
+                      onReveal={(key) => {
+                        const newRevealed = new Set(revealedWords);
+                        newRevealed.add(key);
+                        setRevealedWords(newRevealed);
+                      }}
+                    />
+                  ) : (
+                    verse.arabic
+                  )}
+                </div>
+              )}
+              {/* Latin - Conditional (Hidden in Test Mode) */}
+              {showLatin && !isTestMode && (
+                <p className="text-muted-foreground text-sm mb-2 italic">{verse.latin}</p>
+              )}
+              {/* Translation - Conditional (Hidden in Test Mode) */}
+              {showTranslation && !isTestMode && (
+                <p className="text-sm">{verse.translation}</p>
+              )}
             </Card>
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+// Helper Component for Test Mode
+function TestModeText({ text, verseKey, difficulty, revealedWords, onReveal }: {
+  text: string;
+  verseKey: string;
+  difficulty: 'easy' | 'hard';
+  revealedWords: Set<string>;
+  onReveal: (key: string) => void;
+}) {
+  const words = text.split(' ');
+  
+  return (
+    <div className="flex flex-wrap gap-x-2 gap-y-2 justify-start" dir="rtl">
+      {words.map((word, index) => {
+        const wordKey = `${verseKey}-${index}`;
+        // Deterministic random based on word content and index to keep it consistent during re-renders
+        // Simple hash function
+        const hash = word.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) + index;
+        const shouldHide = difficulty === 'easy' 
+          ? hash % 3 === 0 // Hide ~33%
+          : hash % 3 !== 0; // Hide ~66%
+
+        const isRevealed = revealedWords.has(wordKey);
+
+        if (!shouldHide || isRevealed) {
+          return <span key={index} className={isRevealed ? "text-emerald-600 dark:text-emerald-400 animate-in fade-in duration-300" : ""}>{word}</span>;
+        }
+
+        return (
+          <span 
+            key={index}
+            onClick={() => onReveal(wordKey)}
+            className="cursor-pointer select-none bg-muted/50 hover:bg-muted rounded px-2 min-w-[30px] text-transparent border-b-2 border-dashed border-muted-foreground/50 transition-colors"
+            title="Ketuk untuk melihat"
+          >
+            {word}
+          </span>
+        );
+      })}
     </div>
   );
 }

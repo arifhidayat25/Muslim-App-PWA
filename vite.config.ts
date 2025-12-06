@@ -1,29 +1,62 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import path from 'path';
-import { VitePWA } from 'vite-plugin-pwa'; // <-- 1. IMPORT PWA PLUGIN
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
-  // 2. TAMBAHKAN VITE PWA KE DALAM PLUGINS YANG SUDAH ADA
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg'],
+      registerType: 'prompt',
+      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'robots.txt'],
+      
       manifest: {
-        name: 'Muslim Lifestyle',
+        name: 'Muslim Lifestyle - Aplikasi Ibadah Harian',
         short_name: 'Muslim App',
-        description: 'Aplikasi untuk membantu aktivitas ibadah harian umat Muslim.',
-        theme_color: '#ffffff',
+        description: 'Aplikasi lengkap untuk membantu aktivitas ibadah harian umat Muslim, termasuk jadwal sholat, Al-Quran, Asmaul Husna, doa-doa, dan arah kiblat.',
+        theme_color: '#10b981',
         background_color: '#ffffff',
         display: 'standalone',
         scope: '/',
         start_url: '/',
         orientation: 'portrait',
+        lang: 'id',
+        categories: ['lifestyle', 'education', 'religion'],
+        
         icons: [
+          {
+            src: 'icons/icon-72x72.png',
+            sizes: '72x72',
+            type: 'image/png',
+          },
+          {
+            src: 'icons/icon-96x96.png',
+            sizes: '96x96',
+            type: 'image/png',
+          },
+          {
+            src: 'icons/icon-128x128.png',
+            sizes: '128x128',
+            type: 'image/png',
+          },
+          {
+            src: 'icons/icon-144x144.png',
+            sizes: '144x144',
+            type: 'image/png',
+          },
+          {
+            src: 'icons/icon-152x152.png',
+            sizes: '152x152',
+            type: 'image/png',
+          },
           {
             src: 'icons/icon-192x192.png',
             sizes: '192x192',
+            type: 'image/png',
+          },
+          {
+            src: 'icons/icon-384x384.png',
+            sizes: '384x384',
             type: 'image/png',
           },
           {
@@ -38,9 +71,130 @@ export default defineConfig({
             purpose: 'any maskable',
           },
         ],
+        
+        shortcuts: [
+          {
+            name: 'Jadwal Sholat',
+            short_name: 'Sholat',
+            description: 'Lihat jadwal waktu sholat hari ini',
+            url: '/jadwal-sholat',
+            icons: [{ src: 'icons/icon-192x192.png', sizes: '192x192' }]
+          },
+          {
+            name: 'Al-Quran',
+            short_name: 'Quran',
+            description: 'Baca Al-Quran digital',
+            url: '/al-quran',
+            icons: [{ src: 'icons/icon-192x192.png', sizes: '192x192' }]
+          },
+          {
+            name: 'Asmaul Husna',
+            short_name: 'Asmaul Husna',
+            description: '99 Nama Allah SWT',
+            url: '/asmaul-husna',
+            icons: [{ src: 'icons/icon-192x192.png', sizes: '192x192' }]
+          },
+          {
+            name: 'Doa Harian',
+            short_name: 'Doa',
+            description: 'Kumpulan doa-doa harian',
+            url: '/doa',
+            icons: [{ src: 'icons/icon-192x192.png', sizes: '192x192' }]
+          },
+          {
+            name: 'Arah Kiblat',
+            short_name: 'Kiblat',
+            description: 'Cari arah kiblat',
+            url: '/kiblat',
+            icons: [{ src: 'icons/icon-192x192.png', sizes: '192x192' }]
+          }
+        ],
       },
+      
+      workbox: {
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
+        
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts-cache',
+              expiration: {
+                maxEntries: 10,
+                maxAgeSeconds: 60 * 60 * 24 * 365 // 1 year
+              },
+              cacheableResponse: {
+                statuses: [0, 200]
+              }
+            }
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'gstatic-fonts-cache',
+              expiration: {
+                maxEntries: 10,
+                maxAgeSeconds: 60 * 60 * 24 * 365 // 1 year
+              },
+              cacheableResponse: {
+                statuses: [0, 200]
+              }
+            }
+          },
+          {
+            urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp)$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'images-cache',
+              expiration: {
+                maxEntries: 100,
+                maxAgeSeconds: 60 * 60 * 24 * 30 // 30 days
+              }
+            }
+          },
+          {
+            urlPattern: /\.(?:js|css)$/i,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'static-resources',
+              expiration: {
+                maxEntries: 60,
+                maxAgeSeconds: 60 * 60 * 24 * 7 // 7 days
+              }
+            }
+          },
+          {
+            urlPattern: /^https:\/\/api\.*/i,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'api-cache',
+              networkTimeoutSeconds: 10,
+              expiration: {
+                maxEntries: 50,
+                maxAgeSeconds: 60 * 5 // 5 minutes
+              },
+              cacheableResponse: {
+                statuses: [0, 200]
+              }
+            }
+          }
+        ],
+        
+        navigateFallback: null,
+        navigateFallbackDenylist: [/^\/api/]
+      },
+      
+      devOptions: {
+        enabled: true,
+        type: 'module'
+      }
     }),
   ],
+  
   resolve: {
     extensions: ['.js', '.jsx', '.ts', '.tsx', '.json'],
     alias: {
@@ -85,10 +239,12 @@ export default defineConfig({
         '@': path.resolve(__dirname, './src'),
     },
   },
+  
   build: {
     target: 'esnext',
     outDir: 'build',
   },
+  
   server: {
     port: 3000,
     open: true,

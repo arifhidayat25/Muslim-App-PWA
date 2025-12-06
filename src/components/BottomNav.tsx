@@ -1,9 +1,13 @@
 import { Home, BookOpen, Clock, Heart, Menu } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'motion/react';
+import { useAutoHide } from '@/hooks/useScrollDetection';
+import { useHaptic } from '@/hooks/useHaptic';
 
 export function BottomNav() {
   const location = useLocation();
+  const isHidden = useAutoHide(100);
+  const { selection } = useHaptic();
   
   const navItems = [
     { icon: Home, label: 'Home', path: '/' },
@@ -13,8 +17,17 @@ export function BottomNav() {
     { icon: Menu, label: 'Menu', path: '/menu' },
   ];
 
+  const handleNavClick = () => {
+    selection(); // Haptic feedback on navigation
+  };
+
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-white dark:bg-card border-t border-border z-50">
+    <motion.nav
+      className="fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-card/95 backdrop-blur-md border-t border-border z-50 shadow-lg"
+      initial={{ y: 0 }}
+      animate={{ y: isHidden ? 100 : 0 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+    >
       <div className="flex justify-around items-center h-16 max-w-lg mx-auto">
         {navItems.map((item) => {
           const isActive = location.pathname === item.path;
@@ -24,22 +37,28 @@ export function BottomNav() {
             <Link
               key={item.path}
               to={item.path}
+              onClick={handleNavClick}
               className="relative flex flex-col items-center justify-center flex-1 h-full"
             >
               <motion.div
                 className="flex flex-col items-center"
                 whileTap={{ scale: 0.9 }}
+                whileHover={{ scale: 1.05 }}
               >
-                <div className={`p-2 rounded-lg transition-colors ${
-                  isActive 
-                    ? 'text-emerald-600 dark:text-emerald-400' 
-                    : 'text-muted-foreground'
-                }`}>
+                <motion.div
+                  className={`p-2 rounded-lg transition-colors ${
+                    isActive 
+                      ? 'text-emerald-600 dark:text-emerald-400' 
+                      : 'text-muted-foreground'
+                  }`}
+                  animate={isActive ? { scale: [1, 1.1, 1] } : {}}
+                  transition={{ duration: 0.3 }}
+                >
                   <Icon className="size-5" />
-                </div>
+                </motion.div>
                 <span className={`mt-0.5 transition-colors ${
                   isActive 
-                    ? 'text-emerald-600 dark:text-emerald-400' 
+                    ? 'text-emerald-600 dark:text-emerald-400 font-medium' 
                     : 'text-muted-foreground'
                 }`} style={{ fontSize: '0.65rem' }}>
                   {item.label}
@@ -57,6 +76,6 @@ export function BottomNav() {
           );
         })}
       </div>
-    </nav>
+    </motion.nav>
   );
 }

@@ -11,10 +11,18 @@ import { CalendarPage } from './pages/CalendarPage';
 import { NiatPage } from './pages/NiatPage';
 import { AsmaulHusnaPage } from './pages/AsmaulHusnaPage';
 import { MenuPage } from './pages/MenuPage';
+import { BookmarksPage } from './pages/BookmarksPage';
+import { KhatamProgressPage } from './pages/KhatamProgressPage';
+import { ReadHistoryPage } from './pages/ReadHistoryPage';
+import { DailyHadithPage } from './pages/DailyHadithPage';
+import { DailyDzikrPage } from './pages/DailyDzikrPage';
+import { MosqueFinderPage } from './pages/MosqueFinderPage';
 import { Toaster } from './components/ui/sonner';
 import { useEffect } from 'react';
 import { useStore } from './lib/store';
-import ReloadPrompt from './components/ReloadPrompt'; // <-- 1. IMPORT KOMPONEN
+import { InstallPrompt } from './components/InstallPrompt';
+import { UpdateNotification } from './components/UpdateNotification';
+import { OfflineIndicator } from './components/OfflineIndicator';
 
 export default function App() {
   const theme = useStore((state) => state.theme);
@@ -46,23 +54,35 @@ export default function App() {
   return (
     <BrowserRouter>
       <div className="min-h-screen bg-background">
+        <OfflineIndicator />
+        
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/quran" element={<QuranPage />} />
+          <Route path="/al-quran" element={<QuranPage />} />
           <Route path="/quran/:id" element={<QuranDetailPage />} />
           <Route path="/doa" element={<DoaPage />} />
           <Route path="/dhikr" element={<DhikrPage />} />
           <Route path="/prayer" element={<PrayerPage />} />
+          <Route path="/jadwal-sholat" element={<PrayerPage />} />
           <Route path="/qibla" element={<QiblaPage />} />
+          <Route path="/kiblat" element={<QiblaPage />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/niat" element={<NiatPage />} />
           <Route path="/asmaul-husna" element={<AsmaulHusnaPage />} />
+          <Route path="/bookmarks" element={<BookmarksPage />} />
+          <Route path="/khatam" element={<KhatamProgressPage />} />
+          <Route path="/read-history" element={<ReadHistoryPage />} />
+          <Route path="/hadith" element={<DailyHadithPage />} />
+          <Route path="/dzikr-sunnah" element={<DailyDzikrPage />} />
+          <Route path="/mosque-finder" element={<MosqueFinderPage />} />
           <Route path="/menu" element={<MenuPage />} />
         </Routes>
         
         <BottomNav />
         <Toaster />
-        <ReloadPrompt /> {/* <-- 2. TAMBAHKAN KOMPONEN DI SINI */}
+        <InstallPrompt />
+        <UpdateNotification />
       </div>
     </BrowserRouter>
   );

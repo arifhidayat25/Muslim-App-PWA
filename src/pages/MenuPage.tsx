@@ -15,7 +15,10 @@ import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 
 export function MenuPage() {
-  const { user, theme, setTheme, notificationsEnabled, setNotificationsEnabled, location, setLocation } = useStore();
+  const { 
+    user, theme, setTheme, notificationsEnabled, setNotificationsEnabled, location, setLocation,
+    readSessions, bookmarks, dhikrHistory 
+  } = useStore();
   const [darkMode, setDarkMode] = useState(false);
   const [selectedCity, setSelectedCity] = useState(location.city);
   const [isLocationOpen, setIsLocationOpen] = useState(false);
@@ -95,10 +98,15 @@ export function MenuPage() {
     city.province.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  // Calculate dynamic stats with safety checks
+  const uniqueSurahsRead = new Set((readSessions || []).map(s => s.surahNumber)).size;
+  const favoriteDoas = (bookmarks || []).filter(b => b.type === 'doa').length;
+  const totalDzikir = (dhikrHistory || []).reduce((acc, curr) => acc + curr.totalToday, 0);
+
   const stats = [
-    { icon: BookOpen, label: 'Surah Dibaca', value: '12', color: 'text-emerald-600 dark:text-emerald-400' },
-    { icon: Heart, label: 'Doa Favorit', value: '8', color: 'text-rose-600 dark:text-rose-400' },
-    { icon: Sparkles, label: 'Total Dzikir', value: '2,450', color: 'text-amber-600 dark:text-amber-400' },
+    { icon: BookOpen, label: 'Surah Dibaca', value: uniqueSurahsRead.toString(), color: 'text-emerald-600 dark:text-emerald-400' },
+    { icon: Heart, label: 'Doa Favorit', value: favoriteDoas.toString(), color: 'text-rose-600 dark:text-rose-400' },
+    { icon: Sparkles, label: 'Total Dzikir', value: totalDzikir.toLocaleString('id-ID'), color: 'text-amber-600 dark:text-amber-400' },
   ];
 
   return (
@@ -272,6 +280,22 @@ export function MenuPage() {
               </DialogContent>
             </Dialog>
 
+            <Link to="/bookmarks">
+              <div className="p-4 flex items-center justify-between cursor-pointer hover:bg-muted/50 transition-colors">
+                <div className="flex items-center gap-3">
+                  <div className="size-10 rounded-full bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center">
+                    <BookOpen className="size-5 text-emerald-600 dark:text-emerald-400" />
+                  </div>
+                  <div>
+                    <p>Bookmark</p>
+                    <p className="text-muted-foreground" style={{ fontSize: '0.875rem' }}>
+                      Ayat & doa favorit
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </Link>
+
             <Link to="/settings/language">
               <div className="p-4 flex items-center justify-between cursor-pointer hover:bg-muted/50 transition-colors">
                 <div className="flex items-center gap-3">
@@ -299,7 +323,7 @@ export function MenuPage() {
             <div>
               <p>Tentang Aplikasi</p>
               <p className="text-muted-foreground" style={{ fontSize: '0.875rem' }}>
-                Muslim Lifestyle v1.0.0
+                Muslim Lifestyle v2.0.0
               </p>
             </div>
           </div>

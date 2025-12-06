@@ -1,11 +1,14 @@
 import { motion } from 'motion/react';
 import { useStore } from '../lib/store';
-import { BookOpen, Heart, Sparkles, Compass, Calendar, Clock, MessageCircle, Star, Loader2 } from 'lucide-react';
+import { BookOpen, Heart, Sparkles, Compass, Calendar, Clock, MessageCircle, Star, Loader2, Bookmark, MapPin } from 'lucide-react';
 import { Card } from '../components/ui/card';
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { usePrayerTimes } from '../hooks/usePrayerTimes';
 import { useHijriDate } from '../hooks/useHijriDate';
+import { KhatamTargetCard } from '../components/khatam/KhatamTargetCard';
+import { DoaSuggestionCard } from '../components/doa/DoaSuggestionCard';
+import { DailyHadithCard } from '../components/hadith/DailyHadithCard';
 
 export function Dashboard() {
   const user = useStore((state) => state.user);
@@ -114,14 +117,16 @@ export function Dashboard() {
   };
 
   const features = [
-    { icon: BookOpen, title: 'Al-Qur\'an', path: '/quran', color: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400' },
-    { icon: Heart, title: 'Doa Harian', path: '/doa', color: 'bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400' },
-    { icon: Sparkles, title: 'Dzikir', path: '/dhikr', color: 'bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400' },
-    { icon: Clock, title: 'Jadwal Sholat', path: '/prayer', color: 'bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400' },
-    { icon: Compass, title: 'Arah Kiblat', path: '/qibla', color: 'bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400' },
-    { icon: Calendar, title: 'Kalender', path: '/calendar', color: 'bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400' },
-    { icon: MessageCircle, title: 'Niat Sholat', path: '/niat', color: 'bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400' },
-    { icon: Star, title: 'Asmaul Husna', path: '/asmaul-husna', color: 'bg-yellow-100 dark:bg-yellow-950 text-yellow-600 dark:text-yellow-400' },
+    { name: 'Jadwal Sholat', path: '/prayer', icon: Clock, color: 'bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400' },
+    { name: 'Al-Quran', path: '/quran', icon: BookOpen, color: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400' },
+    { name: 'Arah Kiblat', path: '/qibla', icon: Compass, color: 'bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400' },
+    { name: 'Dzikir Sunnah', path: '/dzikr-sunnah', icon: Star, color: 'bg-yellow-100 dark:bg-yellow-950 text-yellow-600 dark:text-yellow-400' },
+    { name: 'Masjid Terdekat', path: '/mosque-finder', icon: MapPin, color: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400' },
+    { name: 'Doa Harian', path: '/doa', icon: Heart, color: 'bg-pink-100 dark:bg-pink-950 text-pink-600 dark:text-pink-400' },
+    { name: 'Dzikir', path: '/dhikr', icon: Sparkles, color: 'bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400' },
+    { name: 'Asmaul Husna', path: '/asmaul-husna', icon: Star, color: 'bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400' },
+    { name: 'Kalender', path: '/calendar', icon: Calendar, color: 'bg-orange-100 dark:bg-orange-950 text-orange-600 dark:text-orange-400' },
+    { name: 'Niat Sholat', path: '/niat', icon: MessageCircle, color: 'bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400' },
   ];
 
   // Loading state
@@ -226,6 +231,22 @@ export function Dashboard() {
           </Card>
         </motion.div>
 
+        {/* Khatam Target Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          className="mb-8"
+        >
+          <KhatamTargetCard />
+        </motion.div>
+
+        {/* Doa Suggestion Card */}
+        <DoaSuggestionCard />
+
+        {/* Daily Hadith Card - SKIPPED (API 404 issues) */}
+        {/* <DailyHadithCard /> */}
+
         <h2 className="mb-4 text-lg font-semibold">Fitur Utama</h2>
         
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -247,7 +268,7 @@ export function Dashboard() {
                       <div className={`size-12 rounded-2xl ${feature.color} flex items-center justify-center mx-auto mb-2`}>
                         <Icon className="size-6" />
                       </div>
-                      <p className="text-foreground text-sm font-medium">{feature.title}</p>
+                      <p className="text-sm font-medium">{feature.name}</p>
                     </Card>
                   </motion.div>
                 </Link>
