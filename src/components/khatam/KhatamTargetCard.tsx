@@ -11,7 +11,7 @@ export function KhatamTargetCard() {
 
   if (!khatamTarget || !khatamTarget.isActive) {
     return (
-      <Card className="p-6 bg-gradient-to-br from-purple-50 to-pink-50 dark:from-[#0f0b16] dark:via-[#1b1624] dark:to-[#241b33] border-purple-200 dark:border-white/5 dark:shadow-[0_0_40px_rgba(0,0,0,0.45)]">
+      <Card className="p-6 from-purple-50 to-pink-50 dark:from-[#0f0b16] dark:via-[#1b1624] dark:to-[#241b33] border-purple-200 dark:border-white/5 dark:shadow-[0_0_40px_rgba(0,0,0,0.45)]">
         <div className="text-center">
           <Target className="size-12 mx-auto mb-3 text-purple-600 dark:text-purple-400" />
           <h3 className="mb-2">Belum Ada Target Khatam</h3>

@@ -136,8 +136,8 @@ export function QiblaPage() {
           animate={{ opacity: 1, scale: 1 }}
           className="mb-6"
         >
-          <Card className="p-8">
-            <div className="relative size-80 mx-auto">
+          <Card className="p-4 sm:p-8">
+            <div className="relative w-full max-w-[20rem] aspect-square mx-auto">
               {/* Compass Rose */}
               <motion.div
                 className="absolute inset-0"
@@ -184,20 +184,25 @@ export function QiblaPage() {
 
               {/* Qibla Direction Pointer */}
               <motion.div
-                className="absolute inset-0 flex items-center justify-center"
+                className="absolute inset-0 flex items-center justify-center z-10"
                 animate={{ rotate: qiblaRotation }}
                 transition={{ type: 'spring', stiffness: 50, damping: 20 }}
               >
-                <div className="absolute top-4 w-0 h-0 border-l-[20px] border-l-transparent border-r-[20px] border-r-transparent border-t-[40px] border-t-purple-600 dark:border-t-purple-400 opacity-80" />
-                <div className="absolute top-8 size-4 rounded-full bg-purple-600 dark:bg-purple-400" />
+                <svg viewBox="0 0 100 100" className="w-full h-full">
+                  <path 
+                    d="M 43.75 5 L 56.25 5 L 50 17.5 Z" 
+                    className="fill-purple-600 dark:fill-purple-400 opacity-80" 
+                  />
+                  <circle cx="50" cy="12.5" r="2.5" className="fill-purple-600 dark:fill-purple-400" />
+                </svg>
               </motion.div>
 
               {/* Center decoration */}
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="size-24 rounded-full bg-gradient-to-br from-purple-600 to-indigo-600 dark:from-purple-500 dark:to-indigo-500 flex items-center justify-center text-white shadow-xl">
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div className="size-20 sm:size-24 rounded-full bg-gradient-to-br from-purple-600 to-indigo-600 dark:from-purple-500 dark:to-indigo-500 flex items-center justify-center text-white shadow-xl">
                   <div className="text-center">
-                    <Navigation className="size-8 mx-auto mb-1" />
-                    <p style={{ fontSize: '0.75rem' }}>KIBLAT</p>
+                    <Navigation className="size-6 sm:size-8 mx-auto mb-1" />
+                    <p className="text-[0.65rem] sm:text-xs">KIBLAT</p>
                   </div>
                 </div>
               </div>

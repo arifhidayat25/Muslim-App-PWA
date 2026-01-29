@@ -348,7 +348,7 @@ export function PrayerPage() {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.6 }}
         >
-          <Card className="p-4 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 border-blue-200 dark:border-blue-800">
+          <Card className="p-4 from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 border-blue-200 dark:border-blue-800">
             <div className="flex items-start gap-3">
               <div className="size-10 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center flex-shrink-0">
                 <MapPin className="size-5 text-blue-600 dark:text-blue-400" />

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Play, Pause, Volume2, VolumeX, RotateCcw, Loader2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { Slider } from './ui/slider';
@@ -8,9 +8,10 @@ import { useAudioPlayer } from '../hooks/useAudioPlayer';
 interface AudioPlayerProps {
   audioUrl: string | null;
   title?: string;
+  autoPlay?: boolean;
 }
 
-export function AudioPlayer({ audioUrl, title }: AudioPlayerProps) {
+export function AudioPlayer({ audioUrl, title, autoPlay = true }: AudioPlayerProps) {
   const {
     isPlaying, isLoaded, isError, isLoading, currentTime, duration,
     volume, playbackRate, play, pause, seek, setVolume, setPlaybackRate,
@@ -19,10 +20,20 @@ export function AudioPlayer({ audioUrl, title }: AudioPlayerProps) {
 
   const [isMuted, setIsMuted] = useState(false);
   const [previousVolume, setPreviousVolume] = useState(volume);
+  const hasAutoPlayed = useRef(false);
 
   useEffect(() => {
+    hasAutoPlayed.current = false;
     loadAudio(audioUrl);
   }, [audioUrl, loadAudio]);
+
+  // Auto-play when audio is loaded
+  useEffect(() => {
+    if (isLoaded && autoPlay && !hasAutoPlayed.current && audioUrl) {
+      hasAutoPlayed.current = true;
+      play();
+    }
+  }, [isLoaded, autoPlay, audioUrl, play]);
 
   const handleToggleMute = () => {
     if (isMuted) {
@@ -80,7 +91,7 @@ export function AudioPlayer({ audioUrl, title }: AudioPlayerProps) {
       <div className="space-y-3">
         <Slider
           value={[currentTime]} max={duration || 1} step={1}
-          onValueChange={(v) => seek(v[0])} disabled={!isLoaded}
+          onValueChange={(v: number[]) => seek(v[0])} disabled={!isLoaded}
         />
         <div className="flex justify-between text-xs text-muted-foreground">
           <span>{formatTime(currentTime)}</span>
@@ -93,7 +104,7 @@ export function AudioPlayer({ audioUrl, title }: AudioPlayerProps) {
             </Button>
             <Slider
               value={[isMuted ? 0 : volume]} max={1} step={0.1}
-              onValueChange={(v) => { setVolume(v[0]); setIsMuted(v[0] === 0); }}
+              onValueChange={(v: number[]) => { setVolume(v[0]); setIsMuted(v[0] === 0); }}
               disabled={!isLoaded} className="w-20"
             />
           </div>

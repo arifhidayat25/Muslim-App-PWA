@@ -51,6 +51,11 @@ export function usePWA(): PWAState {
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
 
+    // Listen for controller change
+    const handleControllerChange = () => {
+       window.location.reload();
+    };
+
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
     window.addEventListener('online', handleOnline);
@@ -58,6 +63,8 @@ export function usePWA(): PWAState {
 
     // Check for service worker updates
     if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
+      
       navigator.serviceWorker.ready.then((reg) => {
         setRegistration(reg);
         
@@ -85,6 +92,9 @@ export function usePWA(): PWAState {
       window.removeEventListener('appinstalled', handleAppInstalled);
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
+      }
     };
   }, []);
 
@@ -105,7 +115,6 @@ export function usePWA(): PWAState {
   const updateApp = () => {
     if (registration && registration.waiting) {
       registration.waiting.postMessage({ type: 'SKIP_WAITING' });
-      window.location.reload();
     }
   };
 

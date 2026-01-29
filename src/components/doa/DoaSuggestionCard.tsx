@@ -47,30 +47,30 @@ export function DoaSuggestionCard() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.4 }}
     >
-      <Card className="p-6 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-[#0f0b08] dark:via-[#1a1410] dark:to-[#1f1814] border-amber-200 dark:border-white/5 border-2 overflow-hidden relative dark:shadow-[0_0_40px_rgba(0,0,0,0.45)]">
+      <Card className="p-6 from-amber-50 to-orange-50 dark:bg-gradient-to-br dark:from-amber-950 dark:via-amber-900 dark:to-amber-800 border-amber-200 dark:border-amber-700 border-2 overflow-hidden relative dark:shadow-2xl dark:shadow-amber-950/50">
         {/* Background decoration */}
-        <div className="absolute top-0 right-0 size-32 bg-amber-400/10 dark:bg-amber-500/5 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 left-0 size-40 bg-orange-400/10 dark:bg-orange-500/5 rounded-full blur-3xl" />
+        <div className="absolute top-0 right-0 size-32 bg-amber-400/10 dark:bg-amber-600/20 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 left-0 size-40 bg-orange-400/10 dark:bg-amber-700/20 rounded-full blur-3xl" />
 
         <div className="relative z-10">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="size-10 rounded-full bg-amber-100 dark:bg-white/10 flex items-center justify-center">
-              <Icon className="size-5 text-amber-600 dark:text-amber-400" />
+          <div className="flex items-center gap-3 mb-4">
+            <div className="size-11 rounded-full bg-gradient-to-br from-amber-100 to-orange-100 dark:bg-gradient-to-br dark:from-amber-700 dark:to-amber-800 flex items-center justify-center ring-2 ring-amber-200 dark:ring-amber-600">
+              <Icon className="size-5 text-amber-700 dark:text-amber-100" />
             </div>
             <div>
-              <p className="text-sm text-amber-700 dark:text-[#f5d9b8] font-medium">
+              <p className="text-sm text-amber-700 dark:text-amber-300 font-medium">
                 Doa untuk Anda
               </p>
-              <h3 className="text-amber-900 dark:text-[#ffefd5] font-bold">
+              <h3 className="text-amber-900 dark:text-amber-50 font-bold text-lg">
                 {suggestion.title}
               </h3>
             </div>
           </div>
 
           {/* Arabic Text */}
-          <div className="mb-3 p-4 bg-white/50 dark:bg-white/5 rounded-lg border border-amber-100 dark:border-white/10">
+          <div className="mb-4 p-4 bg-white dark:bg-amber-900/40 rounded-lg border border-amber-100 dark:border-amber-700">
             <p 
-              className="text-right text-xl leading-loose text-amber-900 dark:text-[#ffefd5]"
+              className="text-right text-xl leading-loose text-amber-900 dark:text-amber-50"
               style={{ fontFamily: 'Amiri, serif' }}
             >
               {suggestion.arabic}
@@ -78,16 +78,16 @@ export function DoaSuggestionCard() {
           </div>
 
           {/* Latin */}
-          <div className="mb-2">
-            <p className="text-sm italic text-amber-800 dark:text-[#f5d9b8]">
+          <div className="mb-3 px-1">
+            <p className="text-sm italic text-amber-800 dark:text-amber-200">
               {suggestion.latin}
             </p>
           </div>
 
           {/* Translation */}
-          <div className="p-3 bg-amber-100/50 dark:bg-white/5 rounded-lg border border-amber-100 dark:border-white/10">
-            <p className="text-sm text-amber-900 dark:text-[#ffefd5]">
-              <span className="font-semibold text-amber-800 dark:text-[#f5d9b8]">Artinya:</span> {suggestion.translation}
+          <div className="p-4 bg-amber-100/80 dark:bg-amber-900/60 rounded-lg border border-amber-200 dark:border-amber-700">
+            <p className="text-sm text-amber-900 dark:text-amber-100">
+              <span className="font-semibold text-amber-800 dark:text-amber-300">Artinya:</span> {suggestion.translation}
             </p>
           </div>
         </div>

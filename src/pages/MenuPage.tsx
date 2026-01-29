@@ -119,7 +119,7 @@ export function MenuPage() {
           </div>
           <div>
             <h2>{user.name}</h2>
-            <p className="opacity-90">Muslim Lifestyle User</p>
+            <p className="opacity-90">Pengguna Muslim Lifestyle</p>
           </div>
         </div>
       </div>
@@ -323,7 +323,7 @@ export function MenuPage() {
             <div>
               <p>Tentang Aplikasi</p>
               <p className="text-muted-foreground" style={{ fontSize: '0.875rem' }}>
-                Muslim Lifestyle v2.0.0
+                Muslim Lifestyle v2.0.1
               </p>
             </div>
           </div>

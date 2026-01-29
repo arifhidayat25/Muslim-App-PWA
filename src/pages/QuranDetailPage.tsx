@@ -160,80 +160,82 @@ export function QuranDetailPage() {
             <ArrowLeft className="size-5" />
           </Button>
           <div className="flex-1">
-            <div className="flex items-center gap-3 mb-2">
-          <h1 className="text-2xl font-bold">{surahDetail.name}</h1>
-          <Badge variant="secondary">{surahDetail.number}</Badge>
-        </div>
-        <p className="opacity-90">{surahDetail.translation} • {surahDetail.ayahs} Ayat</p>
+            <div className="flex items-center gap-3 mb-2 flex-wrap">
+              <h1 className="text-2xl font-bold">{surahDetail.name}</h1>
+              <Badge variant="secondary">{surahDetail.number}</Badge>
+            </div>
+            <p className="opacity-90 text-sm sm:text-base truncate">{surahDetail.translation} • {surahDetail.ayahs} Ayat</p>
         
-        {/* Hafalan Mode Toggles */}
-        <div className="mt-4 flex flex-wrap gap-2 items-center">
-          <div className="flex gap-2 mr-4 border-r border-white/20 pr-4">
-            <Button
-              size="sm"
-              variant={isTestMode ? "default" : "outline"}
-              onClick={() => setIsTestMode(!isTestMode)}
-              className={isTestMode ? "bg-yellow-500 hover:bg-yellow-600 text-white border-yellow-400" : "bg-white/10 text-white/70 border-white/20 hover:bg-white/20"}
-            >
-              {isTestMode ? "📝 Exit Test" : "📝 Test Mode"}
-            </Button>
-            
-            {isTestMode && (
-              <div className="flex bg-white/10 rounded-lg p-1">
-                <button
-                  onClick={() => setTestDifficulty('easy')}
-                  className={`px-3 py-1 rounded text-xs font-medium transition-all ${
-                    testDifficulty === 'easy' 
-                      ? 'bg-white text-emerald-700' 
-                      : 'text-white/70 hover:text-white'
-                  }`}
+            {/* Hafalan Mode Toggles */}
+            <div className="mt-4 flex flex-col gap-3">
+              {/* Top Row: Test Mode */}
+              <div className="flex flex-wrap gap-2 items-center">
+                <Button
+                  size="sm"
+                  variant={isTestMode ? "default" : "outline"}
+                  onClick={() => setIsTestMode(!isTestMode)}
+                  className={`shrink-0 ${isTestMode ? "bg-yellow-500 hover:bg-yellow-600 text-white border-yellow-400" : "bg-white/10 text-white/70 border-white/20 hover:bg-white/20"}`}
                 >
-                  Easy
-                </button>
-                <button
-                  onClick={() => setTestDifficulty('hard')}
-                  className={`px-3 py-1 rounded text-xs font-medium transition-all ${
-                    testDifficulty === 'hard' 
-                      ? 'bg-white text-emerald-700' 
-                      : 'text-white/70 hover:text-white'
-                  }`}
-                >
-                  Hard
-                </button>
+                  {isTestMode ? "📝 Exit" : "📝 Test"}
+                </Button>
+                
+                {isTestMode && (
+                  <div className="flex bg-white/10 rounded-lg p-1 shrink-0">
+                    <button
+                      onClick={() => setTestDifficulty('easy')}
+                      className={`px-3 py-1 rounded text-xs font-medium transition-all ${
+                        testDifficulty === 'easy' 
+                          ? 'bg-white text-emerald-700' 
+                          : 'text-white/70 hover:text-white'
+                      }`}
+                    >
+                      Easy
+                    </button>
+                    <button
+                      onClick={() => setTestDifficulty('hard')}
+                      className={`px-3 py-1 rounded text-xs font-medium transition-all ${
+                        testDifficulty === 'hard' 
+                          ? 'bg-white text-emerald-700' 
+                          : 'text-white/70 hover:text-white'
+                      }`}
+                    >
+                      Hard
+                    </button>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
 
-          {!isTestMode && (
-            <>
-              <Button
-                size="sm"
-                variant={showArabic ? "default" : "outline"}
-                onClick={() => setShowArabic(!showArabic)}
-                className={showArabic ? "bg-white/20 hover:bg-white/30 text-white border-white/40" : "bg-white/10 text-white/70 border-white/20 hover:bg-white/20"}
-              >
-                {showArabic ? "✓" : "✗"} Arab
-              </Button>
-              <Button
-                size="sm"
-                variant={showLatin ? "default" : "outline"}
-                onClick={() => setShowLatin(!showLatin)}
-                className={showLatin ? "bg-white/20 hover:bg-white/30 text-white border-white/40" : "bg-white/10 text-white/70 border-white/20 hover:bg-white/20"}
-              >
-                {showLatin ? "✓" : "✗"} Latin
-              </Button>
-              <Button
-                size="sm"
-                variant={showTranslation ? "default" : "outline"}
-                onClick={() => setShowTranslation(!showTranslation)}
-                className={showTranslation ? "bg-white/20 hover:bg-white/30 text-white border-white/40" : "bg-white/10 text-white/70 border-white/20 hover:bg-white/20"}
-              >
-                {showTranslation ? "✓" : "✗"} Terjemahan
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
+              {/* Bottom Row: View Options */}
+              {!isTestMode && (
+                <div className="flex flex-wrap gap-2 items-center">
+                  <Button
+                    size="sm"
+                    variant={showArabic ? "default" : "outline"}
+                    onClick={() => setShowArabic(!showArabic)}
+                    className={`shrink-0 ${showArabic ? "bg-white/20 hover:bg-white/30 text-white border-white/40" : "bg-white/10 text-white/70 border-white/20 hover:bg-white/20"}`}
+                  >
+                    {showArabic ? "✓" : "✗"} Arab
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={showLatin ? "default" : "outline"}
+                    onClick={() => setShowLatin(!showLatin)}
+                    className={`shrink-0 ${showLatin ? "bg-white/20 hover:bg-white/30 text-white border-white/40" : "bg-white/10 text-white/70 border-white/20 hover:bg-white/20"}`}
+                  >
+                    {showLatin ? "✓" : "✗"} Latin
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={showTranslation ? "default" : "outline"}
+                    onClick={() => setShowTranslation(!showTranslation)}
+                    className={`shrink-0 ${showTranslation ? "bg-white/20 hover:bg-white/30 text-white border-white/40" : "bg-white/10 text-white/70 border-white/20 hover:bg-white/20"}`}
+                  >
+                    {showTranslation ? "✓" : "✗"} Arti
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
         <div className="flex items-center justify-center gap-4">
           <Badge variant="secondary" className="bg-white/20 text-white border-0">{surahDetail.revelation}</Badge>
@@ -250,7 +252,7 @@ export function QuranDetailPage() {
                 <select 
                     value={selectedReciterId} 
                     onChange={(e) => setSelectedReciterId(e.target.value)} 
-                    className="bg-background border rounded-lg px-3 py-1 text-sm"
+                    className="bg-background border rounded-lg px-3 py-1 text-sm w-[140px] sm:w-auto truncate"
                 >
                   {reciters.map(reciter => (
                     <option key={reciter.id} value={reciter.id}>{reciter.name}</option>
@@ -274,7 +276,12 @@ export function QuranDetailPage() {
 
         {/* Bismillah */}
         {surahNumber !== 1 && surahNumber !== 9 && (
-            <p className="text-center text-3xl font-mono my-8">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+            <p 
+              className="text-center text-2xl sm:text-3xl my-8 px-4 leading-relaxed" 
+              style={{ fontFamily: 'Amiri, serif' }}
+            >
+              بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+            </p>
         )}
 
         {/* Verses List */}
@@ -301,7 +308,11 @@ export function QuranDetailPage() {
                 </div>
               {/* Arabic - Conditional or Test Mode */}
               {(showArabic || isTestMode) && (
-                <div className="text-right text-2xl leading-loose font-mono mb-4" dir="rtl">
+                <div 
+                  className="text-right text-2xl sm:text-3xl leading-[2.2] mb-4" 
+                  dir="rtl"
+                  style={{ fontFamily: 'Amiri, serif' }}
+                >
                   {isTestMode ? (
                     <TestModeText 
                       text={verse.arabic} 

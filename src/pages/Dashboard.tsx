@@ -247,7 +247,7 @@ export function Dashboard() {
         {/* Daily Hadith Card - SKIPPED (API 404 issues) */}
         {/* <DailyHadithCard /> */}
 
-        <h2 className="mb-4 text-lg font-semibold">Fitur Utama</h2>
+        <h2 className="mb-4 mt-8 text-lg font-semibold">Fitur Utama</h2>
         
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
           {features.map((feature, index) => {
