@@ -21,7 +21,6 @@ import { Toaster } from './components/ui/sonner';
 import { useEffect } from 'react';
 import { useStore } from './lib/store';
 import { InstallPrompt } from './components/InstallPrompt';
-import { UpdateNotification } from './components/UpdateNotification';
 import { OfflineIndicator } from './components/OfflineIndicator';
 
 export default function App() {
@@ -82,7 +81,6 @@ export default function App() {
         <BottomNav />
         <Toaster />
         <InstallPrompt />
-        <UpdateNotification />
       </div>
     </BrowserRouter>
   );
