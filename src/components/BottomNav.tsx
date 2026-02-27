@@ -1,77 +1,76 @@
-import { Home, BookOpen, Clock, Heart, Menu } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { useAutoHide } from '@/hooks/useScrollDetection';
-import { useHaptic } from '@/hooks/useHaptic';
+import { useHaptic } from '../hooks/useHaptic';
+import { useEffect, useState } from 'react';
+
+const navItems = [
+  { icon: 'home', label: 'Home', path: '/' },
+  { icon: 'menu_book', label: "Al-Qur'an", path: '/quran' },
+  { icon: 'prayer_times', label: 'Sholat', path: '/prayer' },
+  { icon: 'front_hand', label: 'Doa', path: '/doa' },
+  { icon: 'person', label: 'Menu', path: '/menu' },
+];
 
 export function BottomNav() {
   const location = useLocation();
-  const isHidden = useAutoHide(100);
   const { selection } = useHaptic();
-  
-  const navItems = [
-    { icon: Home, label: 'Home', path: '/' },
-    { icon: BookOpen, label: 'Qur\'an', path: '/quran' },
-    { icon: Clock, label: 'Sholat', path: '/prayer' },
-    { icon: Heart, label: 'Doa', path: '/doa' },
-    { icon: Menu, label: 'Menu', path: '/menu' },
-  ];
+  const [visible, setVisible] = useState(true);
+  const [lastScrollY, setLastScrollY] = useState(0);
 
-  const handleNavClick = () => {
-    selection(); // Haptic feedback on navigation
-  };
+  useEffect(() => {
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+      // Show when scrolling up or near top; hide when scrolling down
+      if (currentScrollY < 10 || currentScrollY < lastScrollY) {
+        setVisible(true);
+      } else if (currentScrollY > lastScrollY + 4) {
+        setVisible(false);
+      }
+      setLastScrollY(currentScrollY);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [lastScrollY]);
 
   return (
     <motion.nav
-      className="fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-card/95 backdrop-blur-md border-t border-border z-50 shadow-lg"
-      initial={{ y: 0 }}
-      animate={{ y: isHidden ? 100 : 0 }}
-      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+      animate={{ y: visible ? 0 : 100, opacity: visible ? 1 : 0 }}
+      transition={{ duration: 0.25, ease: 'easeInOut' }}
+      className="fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-900 border-t border-primary/10 px-2 pb-6 pt-2 z-50"
     >
-      <div className="flex justify-around items-center h-16 max-w-lg mx-auto">
+      <div className="flex items-center justify-around max-w-lg mx-auto">
         {navItems.map((item) => {
-          const isActive = location.pathname === item.path;
-          const Icon = item.icon;
-          
+          const isActive = location.pathname === item.path ||
+            (item.path === '/quran' && location.pathname.startsWith('/quran'));
+
           return (
             <Link
               key={item.path}
               to={item.path}
-              onClick={handleNavClick}
-              className="relative flex flex-col items-center justify-center flex-1 h-full"
+              onClick={selection}
+              className={`flex flex-col items-center gap-1 p-2 min-w-[52px] ${
+                isActive ? 'text-primary' : 'text-slate-400 dark:text-slate-500'
+              }`}
             >
-              <motion.div
-                className="flex flex-col items-center"
+              <motion.span
+                className="material-symbols-outlined"
+                style={{
+                  fontVariationSettings: isActive
+                    ? "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24"
+                    : "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24",
+                }}
                 whileTap={{ scale: 0.9 }}
-                whileHover={{ scale: 1.05 }}
               >
-                <motion.div
-                  className={`p-2 rounded-lg transition-colors ${
-                    isActive 
-                      ? 'text-emerald-600 dark:text-emerald-400' 
-                      : 'text-muted-foreground'
-                  }`}
-                  animate={isActive ? { scale: [1, 1.1, 1] } : {}}
-                  transition={{ duration: 0.3 }}
-                >
-                  <Icon className="size-5" />
-                </motion.div>
-                <span className={`mt-0.5 transition-colors ${
-                  isActive 
-                    ? 'text-emerald-600 dark:text-emerald-400 font-medium' 
-                    : 'text-muted-foreground'
-                }`} style={{ fontSize: '0.65rem' }}>
-                  {item.label}
-                </span>
-              </motion.div>
-              
-              {isActive && (
-                <motion.div
-                  layoutId="activeTab"
-                  className="absolute top-0 left-1/2 -translate-x-1/2 w-12 h-1 bg-emerald-600 dark:bg-emerald-400 rounded-b-full"
-                  transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                />
-              )}
+                {item.icon}
+              </motion.span>
+              <span
+                className={`text-[10px] font-bold ${
+                  isActive ? 'text-primary' : 'text-slate-400 dark:text-slate-500'
+                }`}
+              >
+                {item.label}
+              </span>
             </Link>
           );
         })}

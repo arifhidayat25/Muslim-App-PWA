@@ -1,7 +1,4 @@
 import { motion } from 'motion/react';
-import { Card } from '../components/ui/card';
-import { Button } from '../components/ui/button';
-import { ArrowLeft, BookOpen, Clock, Flame, TrendingUp, Calendar } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useNavigate } from 'react-router-dom';
 
@@ -10,186 +7,92 @@ export function ReadHistoryPage() {
   const { readSessions, getReadStats } = useStore();
   const stats = getReadStats();
 
-  const formatDuration = (seconds: number): string => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    
-    if (hours > 0) {
-      return `${hours}j ${minutes}m`;
-    }
-    return `${minutes} menit`;
+  const formatDuration = (s: number) => {
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    return h > 0 ? `${h}j ${m}m` : `${m} mnt`;
   };
 
-  const formatDate = (dateString: string): string => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('id-ID', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric'
-    });
-  };
+  const formatDate = (d: string) =>
+    new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 
-  // Group sessions by date
-  const sessionsByDate = readSessions.reduce((acc, session) => {
-    const date = session.date.split('T')[0];
-    if (!acc[date]) {
-      acc[date] = [];
-    }
-    acc[date].push(session);
-    return {};
-  }, {} as Record<string, typeof readSessions>);
+  const statCards = [
+    { label: 'Ayat Dibaca', value: stats.totalAyahs, icon: 'auto_stories', color: 'bg-primary/10 text-primary' },
+    { label: 'Hari Streak', value: stats.currentStreak, icon: 'local_fire_department', color: 'bg-orange-100 text-orange-500' },
+    { label: 'Total Waktu', value: formatDuration(stats.totalDuration), icon: 'schedule', color: 'bg-emerald-100 text-emerald-500' },
+    { label: 'Sesi Baca', value: stats.totalSessions, icon: 'bar_chart', color: 'bg-purple-100 text-purple-500' },
+  ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white dark:from-blue-950/20 dark:to-background pb-20">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-700 dark:to-indigo-700 text-white px-6 pt-12 pb-8">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => navigate('/')}
-          className="text-white hover:bg-white/20 mb-4"
-        >
-          <ArrowLeft className="size-5" />
-        </Button>
-        <h1 className="mb-2">Riwayat Tilawah</h1>
-        <p className="opacity-90">Track aktivitas membaca Al-Quran Anda</p>
-      </div>
+    <div className="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen pb-24 font-display">
+      <header className="sticky top-0 z-30 bg-white/80 dark:bg-background-dark/80 backdrop-blur-md px-4 py-3 border-b border-primary/10 flex items-center justify-between">
+        <button onClick={() => navigate(-1)} className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-primary/10">
+          <span className="material-symbols-outlined">arrow_back</span>
+        </button>
+        <h1 className="text-lg font-bold">Riwayat Tilawah</h1>
+        <div className="w-10" />
+      </header>
 
-      <div className="px-6 -mt-4">
-        {/* Stats Cards */}
+      <main className="px-4 py-5">
+        {/* Stats Grid */}
         <div className="grid grid-cols-2 gap-3 mb-6">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-          >
-            <Card className="p-4 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 border-blue-200 dark:border-blue-800">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="size-10 rounded-full bg-blue-100 dark:bg-blue-950 flex items-center justify-center">
-                  <BookOpen className="size-5 text-blue-600 dark:text-blue-400" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">
-                    {stats.totalAyahs}
-                  </p>
-                  <p className="text-xs text-muted-foreground">Ayat Dibaca</p>
-                </div>
+          {statCards.map((s, i) => (
+            <motion.div key={s.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}
+              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm p-4"
+            >
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 ${s.color}`}>
+                <span className="material-symbols-outlined">{s.icon}</span>
               </div>
-            </Card>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-          >
-            <Card className="p-4 bg-gradient-to-br from-orange-50 to-red-50 dark:from-orange-950/30 dark:to-red-950/30 border-orange-200 dark:border-orange-800">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="size-10 rounded-full bg-orange-100 dark:bg-orange-950 flex items-center justify-center">
-                  <Flame className="size-5 text-orange-600 dark:text-orange-400" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-orange-900 dark:text-orange-100">
-                    {stats.currentStreak}
-                  </p>
-                  <p className="text-xs text-muted-foreground">Hari Streak</p>
-                </div>
-              </div>
-            </Card>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-          >
-            <Card className="p-4 bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/30 border-emerald-200 dark:border-emerald-800">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="size-10 rounded-full bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center">
-                  <Clock className="size-5 text-emerald-600 dark:text-emerald-400" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-emerald-900 dark:text-emerald-100">
-                    {formatDuration(stats.totalDuration)}
-                  </p>
-                  <p className="text-xs text-muted-foreground">Total Waktu</p>
-                </div>
-              </div>
-            </Card>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-          >
-            <Card className="p-4 bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950/30 dark:to-pink-950/30 border-purple-200 dark:border-purple-800">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="size-10 rounded-full bg-purple-100 dark:bg-purple-950 flex items-center justify-center">
-                  <TrendingUp className="size-5 text-purple-600 dark:text-purple-400" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-purple-900 dark:text-purple-100">
-                    {stats.totalSessions}
-                  </p>
-                  <p className="text-xs text-muted-foreground">Sesi Baca</p>
-                </div>
-              </div>
-            </Card>
-          </motion.div>
+              <p className="text-2xl font-extrabold text-primary">{s.value}</p>
+              <p className="text-xs text-slate-500 font-medium mt-0.5">{s.label}</p>
+            </motion.div>
+          ))}
         </div>
 
-        {/* Sessions List */}
+        {/* Sessions */}
         {readSessions.length === 0 ? (
-          <Card className="p-12 text-center">
-            <Calendar className="size-16 mx-auto mb-4 text-muted-foreground opacity-50" />
-            <h3 className="mb-2">Belum Ada Riwayat</h3>
-            <p className="text-muted-foreground mb-6">
-              Mulai baca Al-Quran dan aktifkan timer untuk tracking
-            </p>
-            <Button onClick={() => navigate('/quran')}>
-              <BookOpen className="size-4 mr-2" />
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+              <span className="material-symbols-outlined text-primary text-3xl">history</span>
+            </div>
+            <h3 className="font-bold mb-2">Belum Ada Riwayat</h3>
+            <p className="text-sm text-slate-500 mb-5">Mulai baca Al-Quran dan aktifkan timer</p>
+            <button onClick={() => navigate('/quran')} className="bg-primary text-white font-bold px-6 py-3 rounded-xl shadow-lg shadow-primary/20">
               Buka Al-Quran
-            </Button>
-          </Card>
+            </button>
+          </div>
         ) : (
-          <div className="space-y-4">
-            <h3 className="font-semibold">Riwayat Sesi</h3>
-            {[...readSessions]
-              .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-              .map((session, index) => (
-                <motion.div
-                  key={session.id}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.05 }}
-                >
-                  <Card className="p-4 hover:shadow-md transition-shadow">
-                    <div className="flex items-start justify-between mb-2">
-                      <div>
-                        <h4 className="font-semibold">{session.surahName}</h4>
-                        <p className="text-sm text-muted-foreground">
-                          {session.totalAyahs} ayat • {formatDuration(session.duration)}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-sm font-medium text-blue-600 dark:text-blue-400">
-                          {formatDate(session.date)}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {new Date(session.startTime).toLocaleTimeString('id-ID', {
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })}
-                        </p>
-                      </div>
+          <div>
+            <h2 className="font-bold mb-3">Riwayat Sesi</h2>
+            <div className="space-y-3">
+              {[...readSessions]
+                .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+                .map((session, i) => (
+                  <motion.div key={session.id}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: i * 0.04 }}
+                    className="bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm p-4 flex items-center gap-3"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined">auto_stories</span>
                     </div>
-                  </Card>
-                </motion.div>
-              ))}
+                    <div className="flex-1">
+                      <p className="font-semibold text-sm">{session.surahName}</p>
+                      <p className="text-xs text-slate-500">{session.totalAyahs} ayat • {formatDuration(session.duration)}</p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="text-xs font-bold text-primary">{formatDate(session.date)}</p>
+                      <p className="text-[10px] text-slate-400">
+                        {new Date(session.startTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+                      </p>
+                    </div>
+                  </motion.div>
+                ))}
+            </div>
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 }

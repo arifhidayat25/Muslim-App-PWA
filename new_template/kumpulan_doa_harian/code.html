@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Kumpulan Doa Harian - Muslim Lifestyle App</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#00bdd6",
+                        "background-light": "#f5f8f8",
+                        "background-dark": "#0f2123",
+                    },
+                    fontFamily: {
+                        "display": ["Manrope", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Manrope', sans-serif;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen flex flex-col">
+<!-- Header Section -->
+<header class="sticky top-0 z-30 bg-background-light dark:bg-background-dark/95 backdrop-blur-md px-4 pt-6 pb-2">
+<div class="flex items-center justify-between mb-6">
+<div class="flex items-center gap-3">
+<button class="flex items-center justify-center w-10 h-10 rounded-full bg-white dark:bg-slate-800 shadow-sm">
+<span class="material-symbols-outlined text-slate-700 dark:text-slate-200">arrow_back</span>
+</button>
+<h1 class="text-xl font-bold tracking-tight">Kumpulan Doa</h1>
+</div>
+<button class="flex items-center justify-center w-10 h-10 rounded-full bg-white dark:bg-slate-800 shadow-sm text-primary">
+<span class="material-symbols-outlined">bookmark</span>
+</button>
+</div>
+<!-- Search Bar -->
+<div class="relative group">
+<div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+<span class="material-symbols-outlined text-primary">search</span>
+</div>
+<input class="block w-full pl-11 pr-4 py-3 bg-white dark:bg-slate-800 border-none rounded-xl text-sm focus:ring-2 focus:ring-primary/50 shadow-sm placeholder:text-slate-400" placeholder="Cari doa harian, sholat, atau haji..." type="text"/>
+</div>
+<!-- Categories -->
+<div class="flex gap-2 overflow-x-auto py-4 hide-scrollbar">
+<button class="whitespace-nowrap px-5 py-2 rounded-full bg-primary text-white text-sm font-semibold shadow-md shadow-primary/20">
+                Semua
+            </button>
+<button class="whitespace-nowrap px-5 py-2 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-sm font-medium border border-slate-100 dark:border-slate-700">
+                Harian
+            </button>
+<button class="whitespace-nowrap px-5 py-2 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-sm font-medium border border-slate-100 dark:border-slate-700">
+                Sholat
+            </button>
+<button class="whitespace-nowrap px-5 py-2 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-sm font-medium border border-slate-100 dark:border-slate-700">
+                Bepergian
+            </button>
+<button class="whitespace-nowrap px-5 py-2 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-sm font-medium border border-slate-100 dark:border-slate-700">
+                Haji &amp; Umroh
+            </button>
+</div>
+</header>
+<!-- Content Area -->
+<main class="flex-1 px-4 pb-24">
+<div class="flex flex-col gap-4">
+<!-- Prayer Card 1 -->
+<div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-50 dark:border-slate-700 flex items-center gap-4 group active:scale-[0.98] transition-transform">
+<div class="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary">restaurant</span>
+</div>
+<div class="flex-1">
+<h3 class="font-bold text-slate-900 dark:text-white mb-0.5">Doa Sebelum Makan</h3>
+<p class="text-sm text-slate-500 dark:text-slate-400 line-clamp-1 italic">"Allahumma baarik lanaa fiimaa razaqtana..."</p>
+</div>
+<span class="material-symbols-outlined text-slate-300 group-hover:text-primary transition-colors">chevron_right</span>
+</div>
+<!-- Prayer Card 2 -->
+<div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-50 dark:border-slate-700 flex items-center gap-4 group active:scale-[0.98] transition-transform">
+<div class="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary">mosque</span>
+</div>
+<div class="flex-1">
+<h3 class="font-bold text-slate-900 dark:text-white mb-0.5">Doa Masuk Masjid</h3>
+<p class="text-sm text-slate-500 dark:text-slate-400 line-clamp-1 italic">"Allahumma-ftah lii abwaaba rahmatik..."</p>
+</div>
+<span class="material-symbols-outlined text-slate-300 group-hover:text-primary transition-colors">chevron_right</span>
+</div>
+<!-- Prayer Card 3 -->
+<div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-50 dark:border-slate-700 flex items-center gap-4 group active:scale-[0.98] transition-transform">
+<div class="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary">family_history</span>
+</div>
+<div class="flex-1">
+<h3 class="font-bold text-slate-900 dark:text-white mb-0.5">Doa Untuk Orang Tua</h3>
+<p class="text-sm text-slate-500 dark:text-slate-400 line-clamp-1 italic">"Rabbighfir lii wa liwaalidayya warhamhuma..."</p>
+</div>
+<span class="material-symbols-outlined text-slate-300 group-hover:text-primary transition-colors">chevron_right</span>
+</div>
+<!-- Image Feature Card -->
+<div class="relative overflow-hidden rounded-xl h-40 group shadow-lg">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Peaceful morning landscape for spiritual reflection" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCFDXBE6F54gwJuGQHojaHgCp52hZdy_b0mlzgZ-0WBB_6s44Duz9eTLzqup216npb4soWkXYq3bqT3r9lEOm6xbz-z0XgkeuDT-XonLmLM2d45iahRq8Jzo_J0Hq8umBWUQbils0bmbkrSMEnprzZrRL1P6nfD24DMf5Y623EmIvsHVGANVHZPOnuNrTWubmQEwk4e60x25ebiiVE2CUlDOAGEQED91JAJzKVBl7h-4AJObEOiQPdq-7irbPBt4gTmy6_7XrL6dC2S');"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+<div class="absolute bottom-4 left-4 right-4">
+<p class="text-primary font-bold text-xs uppercase tracking-widest mb-1">Pilihan Hari Ini</p>
+<h3 class="text-white font-bold text-lg leading-tight">Doa Ketetapan Iman dan Taqwa</h3>
+</div>
+</div>
+<!-- Prayer Card 4 -->
+<div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-50 dark:border-slate-700 flex items-center gap-4 group active:scale-[0.98] transition-transform">
+<div class="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary">flight_takeoff</span>
+</div>
+<div class="flex-1">
+<h3 class="font-bold text-slate-900 dark:text-white mb-0.5">Doa Naik Kendaraan</h3>
+<p class="text-sm text-slate-500 dark:text-slate-400 line-clamp-1 italic">"Subhaanal-ladzii sakhkhara lanaa haadzaa..."</p>
+</div>
+<span class="material-symbols-outlined text-slate-300 group-hover:text-primary transition-colors">chevron_right</span>
+</div>
+<!-- Prayer Card 5 -->
+<div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-50 dark:border-slate-700 flex items-center gap-4 group active:scale-[0.98] transition-transform">
+<div class="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary">bedtime</span>
+</div>
+<div class="flex-1">
+<h3 class="font-bold text-slate-900 dark:text-white mb-0.5">Doa Sebelum Tidur</h3>
+<p class="text-sm text-slate-500 dark:text-slate-400 line-clamp-1 italic">"Bismika Allahumma ahyaa wa bismika amuut..."</p>
+</div>
+<span class="material-symbols-outlined text-slate-300 group-hover:text-primary transition-colors">chevron_right</span>
+</div>
+<!-- Prayer Card 6 -->
+<div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-50 dark:border-slate-700 flex items-center gap-4 group active:scale-[0.98] transition-transform">
+<div class="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary">rainy</span>
+</div>
+<div class="flex-1">
+<h3 class="font-bold text-slate-900 dark:text-white mb-0.5">Doa Ketika Turun Hujan</h3>
+<p class="text-sm text-slate-500 dark:text-slate-400 line-clamp-1 italic">"Allahumma shoyyiban naafi'an..."</p>
+</div>
+<span class="material-symbols-outlined text-slate-300 group-hover:text-primary transition-colors">chevron_right</span>
+</div>
+</div>
+</main>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 px-4 pb-6 pt-3 z-50">
+<div class="flex justify-between items-center max-w-lg mx-auto">
+<a class="flex flex-col items-center gap-1 group" href="#">
+<span class="material-symbols-outlined text-slate-400 group-hover:text-primary">home</span>
+<span class="text-[10px] font-semibold text-slate-400 group-hover:text-primary">Home</span>
+</a>
+<a class="flex flex-col items-center gap-1 group" href="#">
+<span class="material-symbols-outlined text-slate-400 group-hover:text-primary">menu_book</span>
+<span class="text-[10px] font-semibold text-slate-400 group-hover:text-primary">Al-Qur'an</span>
+</a>
+<a class="flex flex-col items-center gap-1 group" href="#">
+<span class="material-symbols-outlined text-slate-400 group-hover:text-primary">schedule</span>
+<span class="text-[10px] font-semibold text-slate-400 group-hover:text-primary">Sholat</span>
+</a>
+<a class="flex flex-col items-center gap-1" href="#">
+<span class="material-symbols-outlined text-primary font-bold fill-1">auto_awesome</span>
+<span class="text-[10px] font-bold text-primary">Doa</span>
+</a>
+<a class="flex flex-col items-center gap-1 group" href="#">
+<span class="material-symbols-outlined text-slate-400 group-hover:text-primary">person</span>
+<span class="text-[10px] font-semibold text-slate-400 group-hover:text-primary">Profile</span>
+</a>
+</div>
+</nav>
+</body></html>

@@ -17,6 +17,7 @@ import { ReadHistoryPage } from './pages/ReadHistoryPage';
 import { DailyHadithPage } from './pages/DailyHadithPage';
 import { DailyDzikrPage } from './pages/DailyDzikrPage';
 import { MosqueFinderPage } from './pages/MosqueFinderPage';
+import { PanduanSholatPage } from './pages/PanduanSholatPage';
 import { Toaster } from './components/ui/sonner';
 import { useEffect } from 'react';
 import { useStore } from './lib/store';
@@ -76,6 +77,7 @@ export default function App() {
           <Route path="/dzikr-sunnah" element={<DailyDzikrPage />} />
           <Route path="/mosque-finder" element={<MosqueFinderPage />} />
           <Route path="/menu" element={<MenuPage />} />
+          <Route path="/sholat" element={<PanduanSholatPage />} />
         </Routes>
         
         <BottomNav />

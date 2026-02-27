@@ -1,9 +1,5 @@
 import { motion } from 'motion/react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Card } from '../components/ui/card';
-import { Button } from '../components/ui/button';
-import { ArrowLeft, Bookmark, Loader2, Volume2, Share2 } from 'lucide-react';
-import { Badge } from '../components/ui/badge';
 import { useStore } from '../lib/store';
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
@@ -16,313 +12,371 @@ export function QuranDetailPage() {
   const navigate = useNavigate();
   const surahNumber = parseInt(id || '1');
 
-  // Zustand state management
-  const { setLastReadSurah, addBookmark, bookmarks, updateKhatamProgress, khatamTarget } = useStore();
-
-  // Fetching data
+  const { setLastReadSurah, addBookmark, bookmarks, updateKhatamProgress, khatamTarget, addReadSession } = useStore();
   const { surahDetail, loading, error } = useSurahDetail(surahNumber);
 
-  // Local state for audio and UI
-  const [selectedReciterId, setSelectedReciterId] = useState('05'); // Default: Misyari
+  const [selectedReciterId, setSelectedReciterId] = useState('05');
   const [reciters, setReciters] = useState<Reciter[]>([]);
   const [currentAudioUrl, setCurrentAudioUrl] = useState<string | null>(null);
   const [currentPlayingVerse, setCurrentPlayingVerse] = useState<number | null>(null);
   const [audioMode, setAudioMode] = useState<'full' | 'verse'>('full');
-  
-  // Hafalan Mode state
   const [showArabic, setShowArabic] = useState(true);
   const [showLatin, setShowLatin] = useState(true);
   const [showTranslation, setShowTranslation] = useState(true);
-  
-  // Test Mode state
   const [isTestMode, setIsTestMode] = useState(false);
   const [testDifficulty, setTestDifficulty] = useState<'easy' | 'hard'>('easy');
   const [revealedWords, setRevealedWords] = useState<Set<string>>(new Set());
 
-  // Reset revealed words when changing difficulty or toggling test mode
   useEffect(() => {
     setRevealedWords(new Set());
   }, [testDifficulty, isTestMode, id]);
 
   useEffect(() => {
-    // Set last read surah once data is loaded
     if (surahDetail) {
       setLastReadSurah(surahDetail.number);
-      
-      // Update Khatam progress if target is active
-      if (khatamTarget && khatamTarget.isActive) {
-        // Update to current surah, ayah 1 (user is reading this surah)
+      if (khatamTarget?.isActive) {
         updateKhatamProgress(surahDetail.number, 1);
       }
     }
-    // Load available reciters
     setReciters(QuranService.getRecitations());
+    
+    // Track reading session
+    const startTime = new Date();
+    
+    return () => {
+      if (surahDetail) {
+        const endTime = new Date();
+        const durationSeconds = Math.floor((endTime.getTime() - startTime.getTime()) / 1000);
+        
+        // Only save session if they stayed on the page for more than 10 seconds
+        if (durationSeconds > 10) {
+          addReadSession({
+            id: crypto.randomUUID(),
+            date: startTime.toISOString(),
+            surahNumber: surahDetail.number,
+            surahName: surahDetail.name,
+            ayahsRead: [], // We don't track specific ayahs currently, just the surah visit
+            totalAyahs: surahDetail.ayahs,
+            duration: durationSeconds,
+            startTime: startTime.toISOString(),
+            endTime: endTime.toISOString(),
+          });
+        }
+      }
+    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [surahDetail]); // Only depend on surahDetail to avoid infinite loop
+  }, [surahDetail]);
 
-  // Effect to update the audio URL based on the selected mode
+  // Handle hash scrolling for bookmarks
+  useEffect(() => {
+    if (surahDetail && window.location.hash) {
+      const hash = window.location.hash.substring(1); // remove #
+      if (hash.startsWith('ayah-')) {
+        setTimeout(() => {
+          const el = document.getElementById(hash);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            // Add a brief highlight effect
+            el.classList.add('ring-2', 'ring-primary', 'ring-offset-2');
+            setTimeout(() => {
+              el.classList.remove('ring-2', 'ring-primary', 'ring-offset-2');
+            }, 2000);
+          }
+        }, 500); // Give motion animations a moment to render
+      }
+    }
+  }, [surahDetail]);
+
   useEffect(() => {
     if (!surahDetail) return;
-
     if (audioMode === 'full') {
-      const fullAudioUrl = surahDetail.audioFull?.[selectedReciterId];
-      setCurrentAudioUrl(fullAudioUrl || null);
-      setCurrentPlayingVerse(null); // Clear verse selection
+      setCurrentAudioUrl(surahDetail.audioFull?.[selectedReciterId] || null);
+      setCurrentPlayingVerse(null);
     } else {
-      // In 'verse' mode, URL is set when a verse is clicked
       setCurrentAudioUrl(null);
       setCurrentPlayingVerse(null);
     }
   }, [audioMode, selectedReciterId, surahDetail]);
 
   const handlePlayVerse = (verseNumber: number) => {
-    setAudioMode('verse'); // Switch to verse mode automatically
+    setAudioMode('verse');
     if (currentPlayingVerse === verseNumber) {
       setCurrentPlayingVerse(null);
       setCurrentAudioUrl(null);
       return;
     }
-
-    const verse = surahDetail?.verses.find(v => v.number === verseNumber);
+    const verse = surahDetail?.verses.find((v) => v.number === verseNumber);
     const audioUrl = verse?.audio?.[selectedReciterId];
-
     if (audioUrl) {
       setCurrentPlayingVerse(verseNumber);
       setCurrentAudioUrl(audioUrl);
-      toast.info(`Memutar audio: Ayat ${verseNumber}`);
     } else {
-      toast.error(`Audio untuk qari ini tidak tersedia di ayat ${verseNumber}.`);
+      toast.error(`Audio tidak tersedia untuk ayat ${verseNumber}`);
     }
   };
-  
+
   const handleModeChange = (mode: 'full' | 'verse') => {
     setAudioMode(mode);
-    // Reset player when changing mode
     setCurrentPlayingVerse(null);
     setCurrentAudioUrl(null);
-  }
-
-  const isVerseBookmarked = (verseNumber: number) => {
-    const bookmarkId = `surah-${surahNumber}-ayah-${verseNumber}`;
-    return bookmarks.some(b => b.id === bookmarkId);
   };
-  
+
+  const isVerseBookmarked = (n: number) =>
+    bookmarks.some((b) => b.id === `surah-${surahNumber}-ayah-${n}`);
+
   const handleBookmarkVerse = (verseNumber: number) => {
     if (!surahDetail) return;
-    const bookmarkId = `surah-${surahNumber}-ayah-${verseNumber}`;
     addBookmark({
-      id: bookmarkId,
+      id: `surah-${surahNumber}-ayah-${verseNumber}`,
       type: 'ayah',
-      surahNumber: surahNumber,
+      surahNumber,
       ayahNumber: verseNumber,
       title: `QS. ${surahDetail.name}: ${verseNumber}`,
       date: new Date().toISOString(),
     });
-    toast.success(`Bookmark ditambahkan: QS. ${surahDetail.name}: ${verseNumber}`);
+    toast.success(`Bookmark: QS. ${surahDetail.name}: ${verseNumber}`);
   };
 
-  // ==================================================================
-  // GUARD CLAUSES TO PREVENT BLANK SCREEN
-  // ==================================================================
+  // ---- Loading / Error ----
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Card className="p-8 text-center">
-          <Loader2 className="size-8 animate-spin mx-auto mb-4 text-emerald-600" />
-          <p>Memuat surah...</p>
-        </Card>
+      <div className="bg-background-light dark:bg-background-dark min-h-screen flex items-center justify-center font-display">
+        <div className="flex flex-col items-center gap-3 text-slate-500">
+          <span className="material-symbols-outlined text-primary text-4xl animate-spin">sync</span>
+          <p className="text-sm font-medium">Memuat surah...</p>
+        </div>
       </div>
     );
   }
 
   if (error || !surahDetail) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <Card className="p-6 text-center">
-          <h3 className="mb-2 text-destructive">Gagal Memuat Surah</h3>
-          <p className="text-muted-foreground mb-4">{error || 'Data tidak ditemukan.'}</p>
-          <Button variant="outline" onClick={() => navigate('/quran')}>
-            Kembali ke Daftar Surah
-          </Button>
-        </Card>
+      <div className="bg-background-light dark:bg-background-dark min-h-screen flex flex-col items-center justify-center gap-3 px-6 font-display">
+        <span className="material-symbols-outlined text-red-400 text-4xl">error</span>
+        <p className="text-slate-600 dark:text-slate-400 text-sm text-center">{error || 'Data tidak ditemukan'}</p>
+        <button onClick={() => navigate('/quran')} className="bg-primary text-white px-4 py-2 rounded-xl text-sm font-bold">
+          Kembali ke Daftar Surah
+        </button>
       </div>
     );
   }
-  // ==================================================================
 
-  // Render the page only if data is available
   return (
-    <div className="min-h-screen bg-gradient-to-b from-emerald-50 to-white dark:from-emerald-950/20 dark:to-background pb-20">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-emerald-600 to-teal-600 dark:from-emerald-700 dark:to-teal-700 text-white px-6 pt-12 pb-8 sticky top-0 z-10 shadow-lg">
-        <div className="flex items-center gap-4 mb-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/quran')} className="text-white hover:bg-white/20">
-            <ArrowLeft className="size-5" />
-          </Button>
-          <div className="flex-1">
-            <div className="flex items-center gap-3 mb-2 flex-wrap">
-              <h1 className="text-2xl font-bold">{surahDetail.name}</h1>
-              <Badge variant="secondary">{surahDetail.number}</Badge>
+    <div className="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen flex flex-col pb-24 font-display">
+      {/* ---- Sticky Header ---- */}
+      <header className="sticky top-0 z-30 bg-white dark:bg-slate-900 border-b border-primary/10 shadow-sm">
+        {/* Top row: back, title, actions */}
+        <div className="flex items-center gap-3 px-4 py-3">
+          <button
+            onClick={() => navigate('/quran')}
+            className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-primary/10 transition-colors shrink-0"
+          >
+            <span className="material-symbols-outlined text-slate-700 dark:text-slate-200">arrow_back</span>
+          </button>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg font-extrabold tracking-tight truncate">{surahDetail.name}</h1>
+              <span className="text-xs font-bold bg-primary/10 text-primary px-2 py-0.5 rounded-full shrink-0">
+                {surahDetail.number}
+              </span>
             </div>
-            <p className="opacity-90 text-sm sm:text-base truncate">{surahDetail.translation} • {surahDetail.ayahs} Ayat</p>
-        
-            {/* Hafalan Mode Toggles */}
-            <div className="mt-4 flex flex-col gap-3">
-              {/* Top Row: Test Mode */}
-              <div className="flex flex-wrap gap-2 items-center">
-                <Button
-                  size="sm"
-                  variant={isTestMode ? "default" : "outline"}
-                  onClick={() => setIsTestMode(!isTestMode)}
-                  className={`shrink-0 ${isTestMode ? "bg-yellow-500 hover:bg-yellow-600 text-white border-yellow-400" : "bg-white/10 text-white/70 border-white/20 hover:bg-white/20"}`}
-                >
-                  {isTestMode ? "📝 Exit" : "📝 Test"}
-                </Button>
-                
-                {isTestMode && (
-                  <div className="flex bg-white/10 rounded-lg p-1 shrink-0">
-                    <button
-                      onClick={() => setTestDifficulty('easy')}
-                      className={`px-3 py-1 rounded text-xs font-medium transition-all ${
-                        testDifficulty === 'easy' 
-                          ? 'bg-white text-emerald-700' 
-                          : 'text-white/70 hover:text-white'
-                      }`}
-                    >
-                      Easy
-                    </button>
-                    <button
-                      onClick={() => setTestDifficulty('hard')}
-                      className={`px-3 py-1 rounded text-xs font-medium transition-all ${
-                        testDifficulty === 'hard' 
-                          ? 'bg-white text-emerald-700' 
-                          : 'text-white/70 hover:text-white'
-                      }`}
-                    >
-                      Hard
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Bottom Row: View Options */}
-              {!isTestMode && (
-                <div className="flex flex-wrap gap-2 items-center">
-                  <Button
-                    size="sm"
-                    variant={showArabic ? "default" : "outline"}
-                    onClick={() => setShowArabic(!showArabic)}
-                    className={`shrink-0 ${showArabic ? "bg-white/20 hover:bg-white/30 text-white border-white/40" : "bg-white/10 text-white/70 border-white/20 hover:bg-white/20"}`}
-                  >
-                    {showArabic ? "✓" : "✗"} Arab
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={showLatin ? "default" : "outline"}
-                    onClick={() => setShowLatin(!showLatin)}
-                    className={`shrink-0 ${showLatin ? "bg-white/20 hover:bg-white/30 text-white border-white/40" : "bg-white/10 text-white/70 border-white/20 hover:bg-white/20"}`}
-                  >
-                    {showLatin ? "✓" : "✗"} Latin
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={showTranslation ? "default" : "outline"}
-                    onClick={() => setShowTranslation(!showTranslation)}
-                    className={`shrink-0 ${showTranslation ? "bg-white/20 hover:bg-white/30 text-white border-white/40" : "bg-white/10 text-white/70 border-white/20 hover:bg-white/20"}`}
-                  >
-                    {showTranslation ? "✓" : "✗"} Arti
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center justify-center gap-4">
-          <Badge variant="secondary" className="bg-white/20 text-white border-0">{surahDetail.revelation}</Badge>
-          <Badge variant="secondary" className="bg-white/20 text-white border-0">{surahDetail.ayahs} Ayat</Badge>
-        </div>
-      </div>
-      
-      {/* Main Content */}
-      <div className="px-6 mt-6">
-        {/* Audio Player and Reciter Selection */}
-        <Card className="p-4 mb-6">
-             <div className="flex items-center justify-between mb-2">
-                <h4 className="text-emerald-600 dark:text-emerald-400">Pilih Qari</h4>
-                <select 
-                    value={selectedReciterId} 
-                    onChange={(e) => setSelectedReciterId(e.target.value)} 
-                    className="bg-background border rounded-lg px-3 py-1 text-sm w-[140px] sm:w-auto truncate"
-                >
-                  {reciters.map(reciter => (
-                    <option key={reciter.id} value={reciter.id}>{reciter.name}</option>
-                  ))}
-                </select>
-              </div>
-            <div className="flex gap-2 my-4">
-                <Badge variant={audioMode === 'full' ? 'default' : 'outline'} className="cursor-pointer" onClick={() => handleModeChange('full')}>Full Surah</Badge>
-                <Badge variant={audioMode === 'verse' ? 'default' : 'outline'} className="cursor-pointer" onClick={() => handleModeChange('verse')}>Per Ayat</Badge>
-            </div>
-            {currentAudioUrl && (
-                <div className="mt-4">
-                    <AudioPlayer 
-                        key={currentAudioUrl} 
-                        audioUrl={currentAudioUrl} 
-                        title={audioMode === 'full' ? `Surah ${surahDetail.name}` : `QS. ${surahDetail.name}: ${currentPlayingVerse}`}
-                    />
-                </div>
-            )}
-        </Card>
-
-        {/* Bismillah */}
-        {surahNumber !== 1 && surahNumber !== 9 && (
-            <p 
-              className="text-center text-2xl sm:text-3xl my-8 px-4 leading-relaxed" 
-              style={{ fontFamily: 'Amiri, serif' }}
-            >
-              بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+              {surahDetail.translation} • {surahDetail.ayahs} Ayat • {surahDetail.revelation}
             </p>
-        )}
+          </div>
+          <button className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-primary/10 transition-colors shrink-0">
+            <span className="material-symbols-outlined text-slate-600 dark:text-slate-300">more_vert</span>
+          </button>
+        </div>
 
-        {/* Verses List */}
-        <div className="space-y-6 pb-6">
-          {surahDetail.verses.map((verse) => (
-            <Card key={verse.number} className={`p-4 transition-shadow ${currentPlayingVerse === verse.number ? 'ring-2 ring-emerald-500' : ''}`}>
-               <div className="flex items-center justify-between mb-4">
-                  <div className="size-10 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+        {/* View toggles */}
+        <div className="flex items-center gap-2 px-4 pb-3 overflow-x-auto [scrollbar-width:none]">
+          {/* Test mode */}
+          <button
+            onClick={() => setIsTestMode(!isTestMode)}
+            className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all ${
+              isTestMode ? 'bg-amber-500 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            <span className="material-symbols-outlined text-xs">edit_note</span>
+            {isTestMode ? 'Exit Test' : 'Test'}
+          </button>
+
+          {isTestMode && (
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-full p-0.5 shrink-0">
+              {(['easy', 'hard'] as const).map((d) => (
+                <button
+                  key={d}
+                  onClick={() => setTestDifficulty(d)}
+                  className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${
+                    testDifficulty === d ? 'bg-white dark:bg-slate-900 text-primary shadow-sm' : 'text-slate-500'
+                  }`}
+                >
+                  {d === 'easy' ? 'Mudah' : 'Sulit'}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {!isTestMode && (
+            <>
+              {[
+                { key: 'arab', state: showArabic, set: setShowArabic },
+                { key: 'Latin', state: showLatin, set: setShowLatin },
+                { key: 'Arti', state: showTranslation, set: setShowTranslation },
+              ].map(({ key, state, set }) => (
+                <button
+                  key={key}
+                  onClick={() => set(!state)}
+                  className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all ${
+                    state
+                      ? 'bg-primary text-white shadow-sm shadow-primary/20'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {state && <span className="material-symbols-outlined text-xs">check</span>}
+                  {key.charAt(0).toUpperCase() + key.slice(1)}
+                </button>
+              ))}
+            </>
+          )}
+        </div>
+      </header>
+
+      {/* ---- Audio Card ---- */}
+      <div className="mx-4 mt-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm p-4 mb-2">
+        <div className="flex items-center justify-between mb-3">
+          <h4 className="text-sm font-bold text-primary flex items-center gap-1">
+            <span className="material-symbols-outlined text-sm">queue_music</span>
+            Qari
+          </h4>
+          <select
+            value={selectedReciterId}
+            onChange={(e) => setSelectedReciterId(e.target.value)}
+            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1 text-xs font-medium w-36 outline-none focus:ring-2 focus:ring-primary/50"
+          >
+            {reciters.map((r) => (
+              <option key={r.id} value={r.id}>{r.name}</option>
+            ))}
+          </select>
+        </div>
+
+        {/* Audio mode tabs */}
+        <div className="flex gap-2 mb-3">
+          {(['full', 'verse'] as const).map((mode) => (
+            <button
+              key={mode}
+              onClick={() => handleModeChange(mode)}
+              className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                audioMode === mode
+                  ? 'bg-primary text-white shadow-sm shadow-primary/20'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+              }`}
+            >
+              {mode === 'full' ? 'Full Surah' : 'Per Ayat'}
+            </button>
+          ))}
+        </div>
+
+        {currentAudioUrl && (
+          <AudioPlayer
+            key={currentAudioUrl}
+            audioUrl={currentAudioUrl}
+            title={
+              audioMode === 'full'
+                ? `Surah ${surahDetail.name}`
+                : `QS. ${surahDetail.name}: ${currentPlayingVerse}`
+            }
+          />
+        )}
+      </div>
+
+      {/* ---- Bismillah ---- */}
+      {surahNumber !== 1 && surahNumber !== 9 && (
+        <div className="mx-4 my-4 bg-white dark:bg-slate-900 rounded-2xl border border-primary/10 p-5 text-center">
+          <p
+            className="text-2xl text-slate-800 dark:text-slate-100 leading-loose"
+            style={{ fontFamily: 'Amiri, serif' }}
+            dir="rtl"
+          >
+            بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+          </p>
+        </div>
+      )}
+
+      {/* ---- Verses ---- */}
+      <div className="px-4 pb-4 space-y-4">
+        {surahDetail.verses.map((verse, i) => (
+          <motion.div
+            key={verse.number}
+            id={`ayah-${verse.number}`}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: Math.min(i * 0.03, 0.5) }}
+            className={`bg-white dark:bg-slate-900 rounded-2xl border shadow-sm overflow-hidden transition-all ${
+              currentPlayingVerse === verse.number
+                ? 'border-primary/40 shadow-primary/10'
+                : 'border-slate-100 dark:border-slate-800'
+            }`}
+          >
+            {/* Verse header */}
+            <div className={`flex items-center justify-between px-4 py-3 ${currentPlayingVerse === verse.number ? 'bg-primary/5' : 'border-b border-slate-50 dark:border-slate-800'}`}>
+              <div className="flex items-center gap-3">
+                {/* Diamond number */}
+                <div className="relative w-9 h-9 shrink-0">
+                  <svg viewBox="0 0 36 36" className="w-full h-full" fill="none">
+                    <rect x="3" y="3" width="30" height="30" rx="6" transform="rotate(45 18 18)" fill="currentColor" className="text-primary/15"/>
+                    <rect x="3" y="3" width="30" height="30" rx="6" transform="rotate(45 18 18)" stroke="currentColor" strokeWidth="1.5" className="text-primary/30"/>
+                  </svg>
+                  <span className="absolute inset-0 flex items-center justify-center text-xs font-extrabold text-primary">
                     {verse.number}
-                  </div>
-                  <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" onClick={() => handleBookmarkVerse(verse.number)}>
-                      <Bookmark className={`size-4 ${isVerseBookmarked(verse.number) ? 'fill-current text-emerald-600' : ''}`} />
-                    </Button>
-                    <Button 
-                      variant={currentPlayingVerse === verse.number ? "default" : "ghost"} 
-                      size="icon" 
-                      onClick={() => handlePlayVerse(verse.number)}
-                      disabled={!verse.audio[selectedReciterId]}
-                    >
-                      <Volume2 className="size-4" />
-                    </Button>
-                  </div>
+                  </span>
                 </div>
-              {/* Arabic - Conditional or Test Mode */}
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => handleBookmarkVerse(verse.number)}
+                  className={`flex items-center justify-center w-8 h-8 rounded-full transition-colors ${isVerseBookmarked(verse.number) ? 'text-primary' : 'text-slate-400 hover:text-primary'}`}
+                >
+                  <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: isVerseBookmarked(verse.number) ? "'FILL' 1" : "'FILL' 0" }}>
+                    bookmark
+                  </span>
+                </button>
+                <button
+                  onClick={() => handlePlayVerse(verse.number)}
+                  disabled={!verse.audio[selectedReciterId]}
+                  className={`flex items-center justify-center w-8 h-8 rounded-full transition-colors ${
+                    currentPlayingVerse === verse.number
+                      ? 'bg-primary text-white'
+                      : 'text-slate-400 hover:text-primary disabled:opacity-30'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-sm">
+                    {currentPlayingVerse === verse.number ? 'pause_circle' : 'volume_up'}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Verse content */}
+            <div className="px-4 py-5">
+              {/* Arabic */}
               {(showArabic || isTestMode) && (
-                <div 
-                  className="text-right text-2xl sm:text-3xl leading-[2.2] mb-4" 
+                <div
+                  className="text-right text-2xl leading-[2.5] mb-5 text-slate-900 dark:text-slate-50"
                   dir="rtl"
                   style={{ fontFamily: 'Amiri, serif' }}
                 >
                   {isTestMode ? (
-                    <TestModeText 
-                      text={verse.arabic} 
+                    <TestModeText
+                      text={verse.arabic}
                       verseKey={`${surahNumber}-${verse.number}`}
                       difficulty={testDifficulty}
                       revealedWords={revealedWords}
                       onReveal={(key) => {
-                        const newRevealed = new Set(revealedWords);
-                        newRevealed.add(key);
-                        setRevealedWords(newRevealed);
+                        const nr = new Set(revealedWords);
+                        nr.add(key);
+                        setRevealedWords(nr);
                       }}
                     />
                   ) : (
@@ -330,17 +384,19 @@ export function QuranDetailPage() {
                   )}
                 </div>
               )}
-              {/* Latin - Conditional (Hidden in Test Mode) */}
+
+              {/* Latin */}
               {showLatin && !isTestMode && (
-                <p className="text-muted-foreground text-sm mb-2 italic">{verse.latin}</p>
+                <p className="text-sm italic text-slate-400 mb-3">{verse.latin}</p>
               )}
-              {/* Translation - Conditional (Hidden in Test Mode) */}
+
+              {/* Translation */}
               {showTranslation && !isTestMode && (
-                <p className="text-sm">{verse.translation}</p>
+                <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{verse.translation}</p>
               )}
-            </Card>
-          ))}
-        </div>
+            </div>
+          </motion.div>
+        ))}
       </div>
     </div>
   );
@@ -355,29 +411,26 @@ function TestModeText({ text, verseKey, difficulty, revealedWords, onReveal }: {
   onReveal: (key: string) => void;
 }) {
   const words = text.split(' ');
-  
   return (
-    <div className="flex flex-wrap gap-x-2 gap-y-2 justify-start" dir="rtl">
+    <div className="flex flex-wrap gap-x-2 gap-y-1 justify-end" dir="rtl">
       {words.map((word, index) => {
         const wordKey = `${verseKey}-${index}`;
-        // Deterministic random based on word content and index to keep it consistent during re-renders
-        // Simple hash function
         const hash = word.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) + index;
-        const shouldHide = difficulty === 'easy' 
-          ? hash % 3 === 0 // Hide ~33%
-          : hash % 3 !== 0; // Hide ~66%
-
+        const shouldHide = difficulty === 'easy' ? hash % 3 === 0 : hash % 3 !== 0;
         const isRevealed = revealedWords.has(wordKey);
 
         if (!shouldHide || isRevealed) {
-          return <span key={index} className={isRevealed ? "text-emerald-600 dark:text-emerald-400 animate-in fade-in duration-300" : ""}>{word}</span>;
+          return (
+            <span key={index} className={isRevealed ? 'text-primary' : ''}>
+              {word}
+            </span>
+          );
         }
-
         return (
-          <span 
+          <span
             key={index}
             onClick={() => onReveal(wordKey)}
-            className="cursor-pointer select-none bg-muted/50 hover:bg-muted rounded px-2 min-w-[30px] text-transparent border-b-2 border-dashed border-muted-foreground/50 transition-colors"
+            className="cursor-pointer select-none bg-slate-200 dark:bg-slate-700 rounded px-2 min-w-[30px] text-transparent border-b-2 border-dashed border-slate-400 transition-colors"
             title="Ketuk untuk melihat"
           >
             {word}

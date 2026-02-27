@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Asmaul Husna - Muslim App</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&amp;family=Amiri:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#00bdd6",
+                        "background-light": "#f5f8f8",
+                        "background-dark": "#0f2123",
+                    },
+                    fontFamily: {
+                        "display": ["Manrope", "sans-serif"],
+                        "arabic": ["Amiri", "serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style>.islamic-pattern {
+    background-color: #00bdd6;
+    background-image: url(https://lh3.googleusercontent.com/aida-public/AB6AXuDlz5NRvbx8u82LNJcwQ269Eraszl2Vct1zkG7sOP5CXD84OuIRDRK66ZUAluZe3vXStOOful0_Bs8tJn2yb08BgAfYcDsNaii3bHZtOVJrWjezXztnS0QQvl4NoX1vG_xfkv5l2Q-Nwk1uarteDahnwr5HAfF622U5WvjIZeIXVtb6Jy_qqCLGx-U0wLVpxklfQHYNUPt4bAUFy3zXBK2fD9qpAYf6HYkN-WF1P_YBgEDKQG23Z-kmtqPOwoK0hQxfvNCY73RZz0jX)
+    }
+body {
+    font-family: "Manrope", sans-serif
+    }</style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark min-h-screen pb-24">
+<!-- Header -->
+<header class="sticky top-0 z-30 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md px-4 py-4 flex items-center justify-between">
+<button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-primary/10 transition-colors">
+<span class="material-symbols-outlined text-slate-900 dark:text-slate-100">arrow_back</span>
+</button>
+<h1 class="text-xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">Asmaul Husna</h1>
+<button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-primary/10 transition-colors">
+<span class="material-symbols-outlined text-slate-900 dark:text-slate-100">info</span>
+</button>
+</header>
+<main class="max-w-xl mx-auto px-4">
+<!-- Search Bar -->
+<div class="mb-6">
+<div class="relative group">
+<div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+<span class="material-symbols-outlined text-primary group-focus-within:text-primary">search</span>
+</div>
+<input class="block w-full pl-12 pr-4 py-3 bg-white dark:bg-slate-800 border-none rounded-xl shadow-sm focus:ring-2 focus:ring-primary text-slate-900 dark:text-slate-100 placeholder-slate-400" placeholder="Cari Nama Allah (Transliterasi atau Arti)..." type="text"/>
+</div>
+</div>
+<!-- Featured Name of the Day -->
+<section class="mb-8">
+<h2 class="text-sm font-bold uppercase tracking-widest text-primary mb-3">Nama Hari Ini</h2>
+<div class="relative overflow-hidden rounded-2xl islamic-pattern p-6 shadow-xl shadow-primary/20 text-white">
+<div class="relative z-10 flex justify-between items-start">
+<div class="flex-1">
+<span class="inline-block px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-[10px] font-bold mb-3 uppercase tracking-wider">No. 03</span>
+<h3 class="text-3xl font-bold mb-1">Al-Malik</h3>
+<p class="text-white/90 text-sm font-medium italic mb-4">Yang Maha Berdaulat</p>
+<p class="text-sm leading-relaxed text-white/80 max-w-[200px]">Raja dari segala raja, Pemilik sekaligus Penguasa Alam Semesta.</p>
+<button class="mt-6 px-5 py-2 bg-white text-primary rounded-lg text-sm font-bold hover:bg-opacity-90 transition-all flex items-center gap-2">
+                            Pelajari Selengkapnya
+                            <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</div>
+<div class="flex-shrink-0 text-center">
+<div class="text-6xl font-arabic leading-none mb-2">الملك</div>
+<div class="w-16 h-16 rounded-full border-2 border-white/30 flex items-center justify-center cursor-pointer hover:bg-white/10 transition-colors">
+<span class="material-symbols-outlined text-3xl">volume_up</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Main Grid of Names -->
+<section>
+<div class="flex items-center justify-between mb-4">
+<h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">99 Nama Allah</h2>
+<button class="text-primary text-sm font-bold flex items-center gap-1">
+                    Urutkan <span class="material-symbols-outlined text-sm">sort</span>
+</button>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<!-- Card 1 -->
+<div class="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-primary/30 transition-all group">
+<div class="flex justify-between items-start mb-3">
+<span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-900 px-2 py-0.5 rounded-full">01</span>
+<span class="material-symbols-outlined text-slate-300 group-hover:text-primary transition-colors text-lg">play_circle</span>
+</div>
+<div class="text-3xl font-arabic text-primary text-center mb-2 tracking-wide">الرحمن</div>
+<div class="text-center">
+<p class="text-sm font-bold text-slate-900 dark:text-slate-100">Ar-Rahman</p>
+<p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">Maha Pengasih</p>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-primary/30 transition-all group">
+<div class="flex justify-between items-start mb-3">
+<span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-900 px-2 py-0.5 rounded-full">02</span>
+<span class="material-symbols-outlined text-slate-300 group-hover:text-primary transition-colors text-lg">play_circle</span>
+</div>
+<div class="text-3xl font-arabic text-primary text-center mb-2 tracking-wide">الرحيم</div>
+<div class="text-center">
+<p class="text-sm font-bold text-slate-900 dark:text-slate-100">Ar-Rahim</p>
+<p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">Maha Penyayang</p>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-primary/30 transition-all group">
+<div class="flex justify-between items-start mb-3">
+<span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-900 px-2 py-0.5 rounded-full">04</span>
+<span class="material-symbols-outlined text-slate-300 group-hover:text-primary transition-colors text-lg">play_circle</span>
+</div>
+<div class="text-3xl font-arabic text-primary text-center mb-2 tracking-wide">القدوس</div>
+<div class="text-center">
+<p class="text-sm font-bold text-slate-900 dark:text-slate-100">Al-Quddus</p>
+<p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">Maha Suci</p>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-primary/30 transition-all group">
+<div class="flex justify-between items-start mb-3">
+<span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-900 px-2 py-0.5 rounded-full">05</span>
+<span class="material-symbols-outlined text-slate-300 group-hover:text-primary transition-colors text-lg">play_circle</span>
+</div>
+<div class="text-3xl font-arabic text-primary text-center mb-2 tracking-wide">السلام</div>
+<div class="text-center">
+<p class="text-sm font-bold text-slate-900 dark:text-slate-100">As-Salam</p>
+<p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">Maha Sejahtera</p>
+</div>
+</div>
+<!-- Card 5 -->
+<div class="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-primary/30 transition-all group">
+<div class="flex justify-between items-start mb-3">
+<span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-900 px-2 py-0.5 rounded-full">06</span>
+<span class="material-symbols-outlined text-slate-300 group-hover:text-primary transition-colors text-lg">play_circle</span>
+</div>
+<div class="text-3xl font-arabic text-primary text-center mb-2 tracking-wide">المؤمن</div>
+<div class="text-center">
+<p class="text-sm font-bold text-slate-900 dark:text-slate-100">Al-Mu'min</p>
+<p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">Maha Memberi Keamanan</p>
+</div>
+</div>
+<!-- Card 6 -->
+<div class="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-primary/30 transition-all group">
+<div class="flex justify-between items-start mb-3">
+<span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-900 px-2 py-0.5 rounded-full">07</span>
+<span class="material-symbols-outlined text-slate-300 group-hover:text-primary transition-colors text-lg">play_circle</span>
+</div>
+<div class="text-3xl font-arabic text-primary text-center mb-2 tracking-wide">المهيمن</div>
+<div class="text-center">
+<p class="text-sm font-bold text-slate-900 dark:text-slate-100">Al-Muhaimin</p>
+<p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">Maha Pemelihara</p>
+</div>
+</div>
+</div>
+<!-- Loader / More button -->
+<div class="mt-8 mb-12 text-center">
+<button class="px-8 py-3 bg-primary/10 text-primary font-bold rounded-full hover:bg-primary/20 transition-all">
+                    Muat Lebih Banyak
+                </button>
+</div>
+</section>
+</main>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 px-6 py-3 z-50">
+<div class="max-w-xl mx-auto flex justify-between items-center">
+<a class="flex flex-col items-center gap-1 group" href="#">
+<span class="material-symbols-outlined text-slate-400 dark:text-slate-500 group-hover:text-primary transition-colors">home</span>
+<span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 group-hover:text-primary">Home</span>
+</a>
+<a class="flex flex-col items-center gap-1 group" href="#">
+<span class="material-symbols-outlined text-slate-400 dark:text-slate-500 group-hover:text-primary transition-colors">menu_book</span>
+<span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 group-hover:text-primary">Al-Qur'an</span>
+</a>
+<a class="flex flex-col items-center gap-1 group" href="#">
+<span class="material-symbols-outlined text-slate-400 dark:text-slate-500 group-hover:text-primary transition-colors">mosque</span>
+<span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 group-hover:text-primary">Sholat</span>
+</a>
+<a class="flex flex-col items-center gap-1 group" href="#">
+<div class="p-2 -mt-8 bg-primary rounded-full shadow-lg shadow-primary/40 text-white flex items-center justify-center">
+<span class="material-symbols-outlined">auto_awesome</span>
+</div>
+<span class="text-[10px] font-bold text-primary">Asmaul</span>
+</a>
+<a class="flex flex-col items-center gap-1 group" href="#">
+<span class="material-symbols-outlined text-slate-400 dark:text-slate-500 group-hover:text-primary transition-colors">front_hand</span>
+<span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 group-hover:text-primary">Doa</span>
+</a>
+<a class="flex flex-col items-center gap-1 group" href="#">
+<span class="material-symbols-outlined text-slate-400 dark:text-slate-500 group-hover:text-primary transition-colors">person</span>
+<span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 group-hover:text-primary">Profile</span>
+</a>
+</div>
+</nav>
+<!-- Background Decorative Elements (Light subtle gradients) -->
+<div class="fixed top-0 left-0 w-full h-full pointer-events-none -z-10 opacity-30">
+<div class="absolute top-[-10%] right-[-10%] w-[300px] h-[300px] rounded-full bg-primary/20 blur-[120px]"></div>
+<div class="absolute bottom-[-10%] left-[-10%] w-[300px] h-[300px] rounded-full bg-primary/20 blur-[120px]"></div>
+</div>
+</body></html>

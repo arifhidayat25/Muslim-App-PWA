@@ -1,12 +1,17 @@
 import { motion } from 'motion/react';
-import { Card } from '../components/ui/card';
-import { Button } from '../components/ui/button';
-import { ArrowLeft, BookText, RefreshCw, Share2, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { getDailyHadith, getRandomHadith, HADITH_BOOKS } from '../lib/hadith-service';
 import type { Hadith } from '../lib/hadith-service';
 import { toast } from 'sonner';
+
+const CATEGORIES = [
+  { label: 'Adab', icon: 'star', color: 'bg-primary/10 text-primary' },
+  { label: 'Ibadah', icon: 'mosque', color: 'bg-orange-100 text-orange-500' },
+  { label: 'Akhlak', icon: 'favorite', color: 'bg-emerald-100 text-emerald-500' },
+  { label: 'Pahala', icon: 'volunteer_activism', color: 'bg-purple-100 text-purple-500' },
+  { label: 'Ilmu', icon: 'menu_book', color: 'bg-blue-100 text-blue-500' },
+];
 
 export function DailyHadithPage() {
   const navigate = useNavigate();
@@ -14,9 +19,7 @@ export function DailyHadithPage() {
   const [loading, setLoading] = useState(true);
   const [selectedBook, setSelectedBook] = useState<string>('bukhari');
 
-  useEffect(() => {
-    loadDailyHadith();
-  }, []);
+  useEffect(() => { loadDailyHadith(); }, []);
 
   const loadDailyHadith = async () => {
     setLoading(true);
@@ -27,183 +30,168 @@ export function DailyHadithPage() {
 
   const loadRandomFromBook = async (bookId: string) => {
     setLoading(true);
+    setSelectedBook(bookId);
     const hadith = await getRandomHadith(bookId);
     if (hadith) {
-      const book = HADITH_BOOKS.find(b => b.id === bookId);
-      setDailyHadith({
-        hadith,
-        book: book?.name || bookId
-      });
+      const book = HADITH_BOOKS.find((b) => b.id === bookId);
+      setDailyHadith({ hadith, book: book?.name || bookId });
     }
     setLoading(false);
   };
 
   const handleShare = async () => {
     if (!dailyHadith) return;
-
     const text = `Hadith\n\n${dailyHadith.hadith.arab}\n\n— ${dailyHadith.book} #${dailyHadith.hadith.number}`;
-
     if (navigator.share) {
-      try {
-        await navigator.share({
-          title: 'Hadith',
-          text: text
-        });
-        toast.success('Hadith berhasil dibagikan');
-      } catch (error) {
-        // User cancelled
-      }
+      try { await navigator.share({ title: 'Hadith', text }); toast.success('Berhasil dibagikan'); } catch {}
     } else {
       navigator.clipboard.writeText(text);
-      toast.success('Hadith disalin ke clipboard');
+      toast.success('Disalin ke clipboard');
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-indigo-50 to-white dark:from-indigo-950/20 dark:to-background pb-20">
+    <div className="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen font-display">
       {/* Header */}
-      <div className="bg-gradient-to-r from-indigo-600 to-purple-600 dark:from-indigo-700 dark:to-purple-700 text-white px-6 pt-12 pb-8">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => navigate('/')}
-          className="text-white hover:bg-white/20 mb-4"
-        >
-          <ArrowLeft className="size-5" />
-        </Button>
-        <div className="flex items-center gap-3 mb-2">
-          <BookText className="size-8" />
-          <h1>Hadith Harian</h1>
-        </div>
-        <p className="opacity-90">
-          Kumpulan hadith shahih dari 9 kitab
-        </p>
-      </div>
-
-      <div className="px-6 mt-6">
-        {/* Daily Hadith Card */}
-        {loading ? (
-          <Card className="p-12 text-center">
-            <RefreshCw className="size-12 mx-auto mb-4 animate-spin text-indigo-600 dark:text-indigo-400" />
-            <p className="text-muted-foreground">Memuat hadith...</p>
-          </Card>
-        ) : dailyHadith ? (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
+      <header className="sticky top-0 z-50 bg-white/80 dark:bg-background-dark/80 backdrop-blur-md border-b border-primary/10">
+        <div className="flex items-center justify-between px-4 py-3">
+          <button
+            onClick={() => navigate(-1)}
+            className="flex items-center justify-center size-10 rounded-full hover:bg-primary/10 transition-colors"
           >
-            <Card className="p-6 mb-6">
-              {/* Source */}
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <p className="text-sm text-muted-foreground">Sumber</p>
-                  <p className="font-semibold text-indigo-900 dark:text-indigo-100">
+            <span className="material-symbols-outlined text-primary">arrow_back</span>
+          </button>
+          <h1 className="text-lg font-bold tracking-tight">Hadits Harian</h1>
+          <button className="flex items-center justify-center size-10 rounded-full hover:bg-primary/10 transition-colors">
+            <span className="material-symbols-outlined text-primary">search</span>
+          </button>
+        </div>
+      </header>
+
+      <main className="pb-24">
+        {/* Featured Hadith of the Day */}
+        <section className="p-4">
+          {loading ? (
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary to-[#009fb5] p-6 shadow-xl shadow-primary/20 flex items-center justify-center h-40">
+              <span className="material-symbols-outlined text-white text-4xl animate-spin">sync</span>
+            </div>
+          ) : dailyHadith ? (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary to-[#009fb5] p-6 shadow-xl shadow-primary/20"
+            >
+              <div className="absolute inset-0 opacity-10 pointer-events-none bg-[radial-gradient(circle_at_center,_white_0%,_transparent_70%)]" />
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-6">
+                  <span className="bg-white/20 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full">
+                    Hadits Hari Ini
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => navigator.clipboard.writeText(dailyHadith.hadith.arab).then(() => toast.success('Disalin'))}
+                      className="size-8 flex items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/40 transition-all"
+                    >
+                      <span className="material-symbols-outlined text-sm">content_copy</span>
+                    </button>
+                    <button
+                      onClick={handleShare}
+                      className="size-8 flex items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/40 transition-all"
+                    >
+                      <span className="material-symbols-outlined text-sm">share</span>
+                    </button>
+                  </div>
+                </div>
+                <div className="mb-6">
+                  <p className="text-right text-2xl text-white leading-relaxed mb-4" dir="rtl" style={{ fontFamily: 'Amiri, serif', lineHeight: 1.8 }}>
+                    {dailyHadith.hadith.arab}
+                  </p>
+                  {dailyHadith.hadith.translation && (
+                    <p className="text-white/90 text-sm leading-relaxed font-medium italic">
+                      "{dailyHadith.hadith.translation}"
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center justify-between border-t border-white/20 pt-4">
+                  <p className="text-white/70 text-[11px] font-semibold uppercase tracking-wider">
                     {dailyHadith.book} #{dailyHadith.hadith.number}
                   </p>
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    size="icon"
-                    variant="outline"
-                    onClick={handleShare}
-                  >
-                    <Share2 className="size-4" />
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="outline"
+                  <button
                     onClick={loadDailyHadith}
+                    className="flex items-center gap-1.5 text-white bg-white/20 px-4 py-1.5 rounded-lg text-xs font-bold hover:bg-white/30 transition-all"
                   >
-                    <RefreshCw className="size-4" />
-                  </Button>
+                    <span className="material-symbols-outlined text-sm">refresh</span>
+                    Hadits Baru
+                  </button>
                 </div>
               </div>
+            </motion.div>
+          ) : (
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-8 text-center shadow-sm">
+              <span className="material-symbols-outlined text-slate-300 text-4xl mb-2 block">error</span>
+              <p className="text-slate-500 mb-4">Gagal memuat hadits</p>
+              <button onClick={loadDailyHadith} className="bg-primary text-white px-4 py-2 rounded-lg text-sm font-bold">Coba Lagi</button>
+            </div>
+          )}
+        </section>
 
-              {/* Arabic Text */}
-              <div className="p-6 bg-indigo-50 dark:bg-indigo-950/30 rounded-lg mb-4">
-                <p 
-                  className="text-right text-xl leading-loose text-indigo-900 dark:text-indigo-100"
-                  style={{ fontFamily: 'Amiri, serif' }}
-                >
-                  {dailyHadith.hadith.arab}
-                </p>
-              </div>
-
-              {/* Indonesian Translation */}
-              {dailyHadith.hadith.translation && (
-                <div className="p-6 bg-white dark:bg-card rounded-lg border border-indigo-200 dark:border-indigo-800">
-                  <p className="text-sm font-semibold text-indigo-900 dark:text-indigo-100 mb-3">
-                    Terjemahan Indonesia:
-                  </p>
-                  <p className="text-sm text-foreground leading-relaxed">
-                    {dailyHadith.hadith.translation}
-                  </p>
+        {/* Categories */}
+        <section className="mt-2">
+          <div className="px-4 mb-3 flex items-center justify-between">
+            <h2 className="font-bold text-base">Kategori Tema</h2>
+            <span className="text-primary text-xs font-bold">Lihat Semua</span>
+          </div>
+          <div className="flex gap-3 overflow-x-auto [scrollbar-width:none] px-4 pb-2">
+            {CATEGORIES.map((cat) => (
+              <button key={cat.label} className="flex flex-col items-center gap-2 min-w-[72px]">
+                <div className={`size-14 rounded-2xl flex items-center justify-center ${cat.color}`}>
+                  <span className="material-symbols-outlined text-2xl">{cat.icon}</span>
                 </div>
-              )}
-            </Card>
-          </motion.div>
-        ) : (
-          <Card className="p-12 text-center">
-            <BookText className="size-16 mx-auto mb-4 text-muted-foreground opacity-50" />
-            <h3 className="mb-2">Gagal Memuat Hadith</h3>
-            <p className="text-muted-foreground mb-6">
-              Terjadi kesalahan saat memuat hadith
-            </p>
-            <Button onClick={loadDailyHadith}>
-              <RefreshCw className="size-4 mr-2" />
-              Coba Lagi
-            </Button>
-          </Card>
-        )}
+                <span className="text-[11px] font-bold">{cat.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
 
         {/* Hadith Books */}
-        <div className="mb-6">
-          <h3 className="mb-4">Pilih Kitab Hadith</h3>
-          <div className="grid grid-cols-2 gap-3">
-            {HADITH_BOOKS.map((book, index) => (
-              <motion.div
+        <section className="mt-6 px-4">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-bold text-base">Pilih Kitab Hadits</h2>
+          </div>
+          <div className="space-y-3">
+            {HADITH_BOOKS.map((book, i) => (
+              <motion.button
                 key={book.id}
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.05 }}
+                transition={{ delay: i * 0.04 }}
+                onClick={() => loadRandomFromBook(book.id)}
+                className={`w-full bg-white dark:bg-slate-800/50 p-4 rounded-xl border flex gap-4 items-center text-left transition-all ${
+                  selectedBook === book.id
+                    ? 'border-primary/30 bg-primary/5 dark:bg-primary/10'
+                    : 'border-primary/5 hover:border-primary/30'
+                }`}
               >
-                <button
-                  onClick={() => {
-                    setSelectedBook(book.id);
-                    loadRandomFromBook(book.id);
-                  }}
-                  className={`w-full p-4 rounded-lg border-2 transition-all text-left ${
-                    selectedBook === book.id
-                      ? 'bg-indigo-100 dark:bg-indigo-950 border-indigo-600 dark:border-indigo-400'
-                      : 'bg-card border-border hover:border-indigo-200 dark:hover:border-indigo-800'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h4 className="font-semibold">{book.name}</h4>
-                      <p className="text-sm text-muted-foreground">
-                        {book.total.toLocaleString()} hadith
-                      </p>
-                    </div>
-                    <ChevronRight className="size-5 text-muted-foreground" />
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    {selectedBook === book.id && (
+                      <span className="text-[10px] font-bold text-primary px-2 py-0.5 bg-primary/10 rounded">Aktif</span>
+                    )}
                   </div>
-                </button>
-              </motion.div>
+                  <p className="text-sm font-semibold leading-relaxed text-slate-700 dark:text-slate-200">{book.name}</p>
+                  <p className="text-[11px] font-bold text-slate-400">{book.total.toLocaleString('id-ID')} Hadits</p>
+                </div>
+                <div className="flex flex-col justify-between items-end">
+                  <span className="material-symbols-outlined text-slate-300">chevron_right</span>
+                </div>
+              </motion.button>
             ))}
           </div>
-        </div>
-
-        {/* Info */}
-        <Card className="p-6 bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-950/30 dark:to-purple-950/30 border-indigo-200 dark:border-indigo-800">
-          <h3 className="mb-3 text-indigo-900 dark:text-indigo-100">
-            Tentang Hadith
-          </h3>
-          <p className="text-sm text-indigo-800 dark:text-indigo-200 leading-relaxed">
-            Hadith adalah perkataan, perbuatan, dan persetujuan Nabi Muhammad ﷺ yang diriwayatkan oleh para sahabat. 
-            Aplikasi ini menyediakan hadith dari 9 kitab shahih yang telah diverifikasi.
-          </p>
-        </Card>
-      </div>
+          <button className="w-full mt-6 py-3 rounded-xl border-2 border-dashed border-primary/20 text-primary font-bold text-sm hover:bg-primary/5 transition-all">
+            Muat Lebih Banyak
+          </button>
+        </section>
+      </main>
     </div>
   );
 }

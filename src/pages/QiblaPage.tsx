@@ -1,21 +1,20 @@
 import { motion } from 'motion/react';
-import { Card } from '../components/ui/card';
-import { Compass, MapPin, Navigation, Loader2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useStore } from '../lib/store';
-import { Alert, AlertDescription } from '../components/ui/alert';
 import { useQiblaDirection } from '../hooks/useQiblaDirection';
+import { useNavigate } from 'react-router-dom';
 
 export function QiblaPage() {
   const location = useStore((state) => state.location);
+  const navigate = useNavigate();
   const [heading, setHeading] = useState(0);
   const [supported, setSupported] = useState(true);
   const [permission, setPermission] = useState<'granted' | 'denied' | 'prompt'>('prompt');
-  
+  const [calibrated, setCalibrated] = useState(false);
+
   const { qiblaDirection, loading: qiblaLoading, error: qiblaError } = useQiblaDirection(location);
 
   useEffect(() => {
-    // Check if device orientation is supported
     if (!('DeviceOrientationEvent' in window)) {
       setSupported(false);
       return;
@@ -25,31 +24,26 @@ export function QiblaPage() {
       if (event.alpha !== null) {
         setHeading(360 - event.alpha);
         setPermission('granted');
+        setCalibrated(true);
       }
     };
 
-    // Request permission for iOS 13+
     if (typeof (DeviceOrientationEvent as any).requestPermission === 'function') {
       (DeviceOrientationEvent as any).requestPermission()
-        .then((permissionState: string) => {
-          if (permissionState === 'granted') {
+        .then((state: string) => {
+          if (state === 'granted') {
             window.addEventListener('deviceorientation', handleOrientation);
             setPermission('granted');
           } else {
             setPermission('denied');
           }
         })
-        .catch(() => {
-          setPermission('denied');
-        });
+        .catch(() => setPermission('denied'));
     } else {
-      // Non iOS 13+ devices
       window.addEventListener('deviceorientation', handleOrientation);
     }
 
-    return () => {
-      window.removeEventListener('deviceorientation', handleOrientation);
-    };
+    return () => window.removeEventListener('deviceorientation', handleOrientation);
   }, []);
 
   const compassRotation = -heading;
@@ -58,189 +52,173 @@ export function QiblaPage() {
   const requestPermission = async () => {
     if (typeof (DeviceOrientationEvent as any).requestPermission === 'function') {
       try {
-        const permissionState = await (DeviceOrientationEvent as any).requestPermission();
-        setPermission(permissionState === 'granted' ? 'granted' : 'denied');
-      } catch (error) {
+        const state = await (DeviceOrientationEvent as any).requestPermission();
+        setPermission(state === 'granted' ? 'granted' : 'denied');
+      } catch {
         setPermission('denied');
       }
     }
   };
 
-  if (qiblaLoading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-purple-50 to-white dark:from-purple-950/20 dark:to-background flex items-center justify-center">
-        <Card className="p-8 text-center">
-          <Loader2 className="size-8 animate-spin mx-auto mb-4 text-purple-600" />
-          <p>Memuat arah kiblat...</p>
-        </Card>
-      </div>
-    );
-  }
+  const distanceToMecca = location.lat && location.lon
+    ? Math.round(
+        6371 *
+          Math.acos(
+            Math.sin((location.lat * Math.PI) / 180) *
+              Math.sin((21.4225 * Math.PI) / 180) +
+              Math.cos((location.lat * Math.PI) / 180) *
+                Math.cos((21.4225 * Math.PI) / 180) *
+                Math.cos(((39.8262 - location.lon) * Math.PI) / 180)
+          )
+      )
+    : 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-purple-50 to-white dark:from-purple-950/20 dark:to-background pb-20">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-purple-600 to-indigo-600 dark:from-purple-700 dark:to-indigo-700 text-white px-6 pt-12 pb-8">
-        <h1 className="mb-2">Arah Kiblat</h1>
-        <div className="flex items-center gap-2 opacity-90">
-          <MapPin className="size-4" />
-          <span>{location.city}, {location.country}</span>
-        </div>
-        {qiblaError && (
-          <div className="mt-2 text-center text-yellow-200 text-sm">
-            Data offline - {qiblaError}
+    <div className="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen flex flex-col font-display">
+      {/* Top Navigation Bar */}
+      <header className="sticky top-0 z-50 bg-white/80 dark:bg-background-dark/80 backdrop-blur-md border-b border-primary/10">
+        <div className="flex items-center justify-between px-4 h-16">
+          <button
+            onClick={() => navigate(-1)}
+            className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-primary/10 transition-colors"
+          >
+            <span className="material-symbols-outlined text-slate-700 dark:text-slate-200">arrow_back</span>
+          </button>
+          <h1 className="text-lg font-bold tracking-tight">Arah Kiblat</h1>
+          <div className="w-10 h-10 flex items-center justify-center rounded-full">
+            {qiblaError && (
+              <span className="material-symbols-outlined text-amber-500 text-sm">wifi_off</span>
+            )}
           </div>
-        )}
-      </div>
+        </div>
+      </header>
 
-      <div className="px-6 -mt-4">
-        {!supported && (
-          <Alert className="mb-6 bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800">
-            <AlertDescription>
-              Perangkat Anda tidak mendukung sensor orientasi. Fitur kompas tidak dapat digunakan.
-            </AlertDescription>
-          </Alert>
-        )}
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col items-center px-6 py-4 overflow-y-auto pb-28">
 
-        {supported && permission === 'denied' && (
-          <Alert className="mb-6 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800">
-            <AlertDescription>
-              Izin akses sensor orientasi ditolak. Silakan aktifkan di pengaturan browser Anda.
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {supported && permission === 'prompt' && (
-          <Card className="p-6 mb-6">
-            <div className="text-center space-y-4">
-              <Compass className="size-16 mx-auto text-purple-600 dark:text-purple-400" />
-              <div>
-                <h3>Izinkan Akses Kompas</h3>
-                <p className="text-muted-foreground mt-2">
-                  Aplikasi membutuhkan akses sensor orientasi untuk menampilkan arah kiblat
-                </p>
-              </div>
-              <button
-                onClick={requestPermission}
-                className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
-              >
-                Aktifkan Kompas
-              </button>
+        {/* Status Badge */}
+        <div className="mb-8">
+          {!supported ? (
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800 rounded-full">
+              <span className="material-symbols-outlined text-red-500 text-sm">error</span>
+              <span className="text-xs font-semibold text-red-700 dark:text-red-400 uppercase tracking-wider">Sensor Tidak Tersedia</span>
             </div>
-          </Card>
-        )}
+          ) : permission === 'denied' ? (
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800 rounded-full">
+              <span className="material-symbols-outlined text-amber-500 text-sm">warning</span>
+              <span className="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider">Izin Ditolak</span>
+            </div>
+          ) : permission === 'prompt' ? (
+            <button
+              onClick={requestPermission}
+              className="inline-flex items-center gap-2 px-4 py-1.5 bg-primary/10 border border-primary/20 rounded-full"
+            >
+              <span className="material-symbols-outlined text-primary text-sm">sensors</span>
+              <span className="text-xs font-semibold text-primary uppercase tracking-wider">Aktifkan Kompas</span>
+            </button>
+          ) : (
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800 rounded-full">
+              <span className="material-symbols-outlined text-emerald-500 text-sm">check_circle</span>
+              <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+                {calibrated ? 'Kalibrasi Berhasil' : 'Kompas Aktif'}
+              </span>
+            </div>
+          )}
+        </div>
 
-        {/* Compass */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="mb-6"
-        >
-          <Card className="p-4 sm:p-8">
-            <div className="relative w-full max-w-[20rem] aspect-square mx-auto">
-              {/* Compass Rose */}
-              <motion.div
-                className="absolute inset-0"
-                animate={{ rotate: compassRotation }}
-                transition={{ type: 'spring', stiffness: 50, damping: 20 }}
-              >
-                <svg viewBox="0 0 100 100" className="w-full h-full">
-                  {/* Outer circle */}
-                  <circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" strokeWidth="0.5" className="text-muted-foreground opacity-30" />
-                  <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="0.3" className="text-muted-foreground opacity-20" />
-                  
-                  {/* Cardinal directions */}
-                  <text x="50" y="8" textAnchor="middle" className="fill-red-600 dark:fill-red-400" fontSize="8" fontWeight="bold">N</text>
-                  <text x="92" y="52" textAnchor="middle" className="fill-current text-muted-foreground" fontSize="6">E</text>
-                  <text x="50" y="96" textAnchor="middle" className="fill-current text-muted-foreground" fontSize="6">S</text>
-                  <text x="8" y="52" textAnchor="middle" className="fill-current text-muted-foreground" fontSize="6">W</text>
-                  
-                  {/* Degree markers */}
-                  {Array.from({ length: 36 }).map((_, i) => {
-                    const angle = i * 10;
-                    const isCardinal = angle % 90 === 0;
-                    const length = isCardinal ? 8 : 4;
-                    const width = isCardinal ? 0.8 : 0.4;
-                    const x1 = 50 + 42 * Math.sin((angle * Math.PI) / 180);
-                    const y1 = 50 - 42 * Math.cos((angle * Math.PI) / 180);
-                    const x2 = 50 + (42 - length) * Math.sin((angle * Math.PI) / 180);
-                    const y2 = 50 - (42 - length) * Math.cos((angle * Math.PI) / 180);
-                    
-                    return (
-                      <line
-                        key={i}
-                        x1={x1}
-                        y1={y1}
-                        x2={x2}
-                        y2={y2}
-                        stroke="currentColor"
-                        strokeWidth={width}
-                        className="text-muted-foreground opacity-50"
-                      />
-                    );
-                  })}
-                </svg>
-              </motion.div>
+        {/* Central Compass UI */}
+        <div className="relative w-full max-w-[320px] aspect-square flex items-center justify-center mb-10">
+          {/* Outer Glow/Ring */}
+          <div className="absolute inset-0 rounded-full border border-primary/20 animate-pulse" />
+          <div className="absolute inset-4 rounded-full border-2 border-dashed border-primary/10" />
 
-              {/* Qibla Direction Pointer */}
-              <motion.div
-                className="absolute inset-0 flex items-center justify-center z-10"
-                animate={{ rotate: qiblaRotation }}
-                transition={{ type: 'spring', stiffness: 50, damping: 20 }}
-              >
-                <svg viewBox="0 0 100 100" className="w-full h-full">
-                  <path 
-                    d="M 43.75 5 L 56.25 5 L 50 17.5 Z" 
-                    className="fill-purple-600 dark:fill-purple-400 opacity-80" 
-                  />
-                  <circle cx="50" cy="12.5" r="2.5" className="fill-purple-600 dark:fill-purple-400" />
-                </svg>
-              </motion.div>
+          {/* Compass Body */}
+          <div className="relative w-full h-full rounded-full shadow-2xl shadow-primary/10 bg-white dark:bg-slate-900 flex items-center justify-center p-4">
+            <div className="absolute inset-2 rounded-full border border-slate-100 dark:border-slate-800" />
 
-              {/* Center decoration */}
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="size-20 sm:size-24 rounded-full bg-gradient-to-br from-purple-600 to-indigo-600 dark:from-purple-500 dark:to-indigo-500 flex items-center justify-center text-white shadow-xl">
-                  <div className="text-center">
-                    <Navigation className="size-6 sm:size-8 mx-auto mb-1" />
-                    <p className="text-[0.65rem] sm:text-xs">KIBLAT</p>
-                  </div>
+            {/* Compass Rose (rotates with heading) */}
+            <motion.div
+              className="relative w-full h-full rounded-full flex items-center justify-center"
+              animate={{ rotate: compassRotation }}
+              transition={{ type: 'spring', stiffness: 50, damping: 20 }}
+            >
+              <span className="absolute top-2 font-bold text-xs text-primary">N</span>
+              <span className="absolute right-2 font-bold text-xs text-slate-400">E</span>
+              <span className="absolute bottom-2 font-bold text-xs text-slate-400">S</span>
+              <span className="absolute left-2 font-bold text-xs text-slate-400">W</span>
+            </motion.div>
+
+            {/* Qibla needle */}
+            <motion.div
+              className="absolute inset-0 flex items-center justify-center"
+              animate={{ rotate: qiblaLoading ? 0 : qiblaRotation }}
+              transition={{ type: 'spring', stiffness: 50, damping: 20 }}
+            >
+              <div className="w-1 h-1/2 bg-gradient-to-t from-transparent via-primary to-primary rounded-full origin-bottom" style={{ transform: 'translateY(-50%)' }} />
+              {/* Kaaba icon at top */}
+              <div className="absolute top-0 -translate-y-6">
+                <div className="bg-primary p-2 rounded-lg shadow-lg shadow-primary/40">
+                  <span className="material-symbols-outlined text-white text-xl leading-none"
+                    style={{ fontVariationSettings: "'FILL' 1" }}>
+                    mosque
+                  </span>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
-            <div className="mt-6 text-center space-y-2">
-              <p className="text-muted-foreground">Arah Kiblat dari lokasi Anda</p>
-              <h2 className="text-purple-600 dark:text-purple-400">{Math.round(qiblaDirection)}°</h2>
-              <p className="text-muted-foreground">Posisikan perangkat hingga tanda panah menunjuk ke atas</p>
-              {qiblaError && (
-                <p className="text-amber-600 dark:text-amber-400 text-sm">
-                  Menggunakan data offline
-                </p>
-              )}
-            </div>
-          </Card>
-        </motion.div>
-
-        {/* Info */}
-        <Card className="p-4 bg-purple-50 dark:bg-purple-950/30 border-purple-200 dark:border-purple-800">
-          <div className="flex gap-3">
-            <Compass className="size-5 text-purple-600 dark:text-purple-400 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="text-purple-900 dark:text-purple-100 mb-2">
-                <strong>Cara Penggunaan:</strong>
-              </p>
-              <ol className="list-decimal list-inside space-y-1 text-purple-900 dark:text-purple-100">
-                <li>Letakkan perangkat dalam posisi horizontal (rata)</li>
-                <li>Putar badan Anda hingga panah ungu mengarah ke atas</li>
-                <li>Arah tersebut adalah arah kiblat</li>
-              </ol>
-              <p className="text-purple-700 dark:text-purple-300 mt-2 text-sm">
-                Koordinat: {location.lat.toFixed(4)}, {location.lon.toFixed(4)}
-              </p>
-            </div>
+            {/* Center dot */}
+            <div className="absolute w-4 h-4 bg-primary rounded-full border-4 border-white dark:border-slate-900 shadow-md" />
           </div>
-        </Card>
-      </div>
+        </div>
+
+        {/* Data Display */}
+        <div className="w-full grid grid-cols-2 gap-4 mb-8">
+          <div className="bg-white dark:bg-slate-900/50 p-5 rounded-2xl border border-primary/5 shadow-sm text-center">
+            <p className="text-slate-500 dark:text-slate-400 text-xs font-medium mb-1">Derajat</p>
+            <p className="text-2xl font-extrabold text-primary">
+              {qiblaLoading ? '...' : `${Math.round(qiblaDirection)}°`}
+            </p>
+          </div>
+          <div className="bg-white dark:bg-slate-900/50 p-5 rounded-2xl border border-primary/5 shadow-sm text-center">
+            <p className="text-slate-500 dark:text-slate-400 text-xs font-medium mb-1">Jarak ke Mekkah</p>
+            <p className="text-2xl font-extrabold text-slate-800 dark:text-slate-100">
+              {distanceToMecca > 0 ? distanceToMecca.toLocaleString('id-ID') : '--'}{' '}
+              <span className="text-sm font-semibold">km</span>
+            </p>
+          </div>
+        </div>
+
+        {/* Location info */}
+        <div className="w-full bg-primary/5 dark:bg-primary/10 rounded-2xl p-4 border border-primary/10 mb-4">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+              <span className="material-symbols-outlined text-white text-sm">location_on</span>
+            </div>
+            <h3 className="font-bold text-sm">Lokasi Anda</h3>
+          </div>
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            {location.city}, {location.country} —{' '}
+            <span className="text-primary font-medium">
+              {location.lat?.toFixed(4)}, {location.lon?.toFixed(4)}
+            </span>
+          </p>
+        </div>
+
+        {/* Calibration Tips */}
+        <div className="w-full bg-primary/5 dark:bg-primary/10 rounded-2xl p-4 border border-primary/10">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+              <span className="material-symbols-outlined text-white text-sm">settings_motion_mode</span>
+            </div>
+            <h3 className="font-bold text-sm">Cara Kalibrasi</h3>
+          </div>
+          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+            Gerakkan perangkat Anda membentuk pola{' '}
+            <span className="font-bold text-primary">angka 8</span>{' '}
+            di udara untuk mendapatkan tingkat akurasi yang lebih presisi.
+          </p>
+        </div>
+      </main>
     </div>
   );
 }

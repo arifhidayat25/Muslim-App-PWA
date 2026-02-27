@@ -11,7 +11,7 @@ interface AudioPlayerProps {
   autoPlay?: boolean;
 }
 
-export function AudioPlayer({ audioUrl, title, autoPlay = true }: AudioPlayerProps) {
+export function AudioPlayer({ audioUrl, title, autoPlay = false }: AudioPlayerProps) {
   const {
     isPlaying, isLoaded, isError, isLoading, currentTime, duration,
     volume, playbackRate, play, pause, seek, setVolume, setPlaybackRate,
