@@ -43,6 +43,23 @@ export interface HadithResponse {
   hadiths: Hadith[];
 }
 
+// API response wrapper for range endpoint
+export interface HadithRangeApiResponse {
+  code: number;
+  message: string;
+  data: {
+    name: string;
+    id: string;
+    available: number;
+    requested: string;
+    hadiths: {
+      number: number;
+      arab: string;
+      id: string; // Indonesian translation
+    }[];
+  };
+}
+
 const API_BASE = 'https://api.hadith.gading.dev';
 
 // Available books (using very conservative counts to avoid 404)
@@ -58,6 +75,15 @@ export const HADITH_BOOKS = [
   { id: 'nasai', name: 'Nasai', total: 4500 },
   { id: 'tirmidzi', name: 'Tirmidzi', total: 3000 },
 ];
+
+// Category keyword mapping for filtering hadiths by theme
+export const CATEGORY_KEYWORDS: Record<string, string[]> = {
+  'Adab': ['adab', 'sopan', 'hormat', 'etika', 'akhlak', 'ucap', 'salam'],
+  'Ibadah': ['sholat', 'puasa', 'zakat', 'haji', 'ibadah', 'salat', 'wudhu', 'rukuk', 'sujud', 'doa'],
+  'Akhlak': ['akhlak', 'jujur', 'amanah', 'sabar', 'ikhlas', 'tawakkal', 'syukur', 'dermawan'],
+  'Pahala': ['pahala', 'surga', 'ganjaran', 'amal', 'kebaikan', 'sedekah', 'infak'],
+  'Ilmu': ['ilmu', 'belajar', 'mengajar', 'pengetahuan', 'hikmah', 'ulama', 'hafal', 'quran'],
+};
 
 /**
  * Get random hadith from a specific book
@@ -95,6 +121,17 @@ export async function getRandomHadith(bookId: string = 'bukhari'): Promise<Hadit
     console.error('Error fetching hadith:', error);
     return null;
   }
+}
+
+/**
+ * Clear today's cached hadith and get a fresh random one.
+ * Use this for the "Hadits Baru" / refresh button.
+ */
+export async function refreshDailyHadith(): Promise<{ hadith: Hadith; book: string } | null> {
+  const today = new Date().toISOString().split('T')[0];
+  const cacheKey = `daily-hadith-${today}`;
+  localStorage.removeItem(cacheKey);
+  return getDailyHadith();
 }
 
 /**
@@ -194,19 +231,68 @@ export async function getHadith(bookId: string, number: number): Promise<Hadith 
 }
 
 /**
- * Get multiple hadiths from a book
+ * Get multiple hadiths from a book using range
  */
 export async function getHadiths(bookId: string, range: string = '1-10'): Promise<Hadith[]> {
   try {
     const response = await fetch(`${API_BASE}/books/${bookId}?range=${range}`);
-    const data: HadithResponse = await response.json();
-    
-    return data.hadiths.map(h => ({
-      ...h,
-      id: `${bookId}-${h.number}`
+    if (!response.ok) return [];
+    // API wraps response in { code, message, data: { hadiths: [...] } }
+    const parsed: HadithRangeApiResponse = await response.json();
+    const hadiths = parsed?.data?.hadiths;
+    if (!hadiths || !Array.isArray(hadiths)) return [];
+    return hadiths.map(h => ({
+      id: `${bookId}-${h.number}`,
+      arab: h.arab,
+      number: h.number,
+      translation: h.id ?? undefined, // `id` field = Indonesian translation
     }));
   } catch (error) {
     console.error('Error fetching hadiths:', error);
     return [];
   }
+}
+
+/**
+ * Get hadiths from a book starting at a specific number, for pagination
+ */
+export async function getHadithsByRange(
+  bookId: string,
+  startNum: number,
+  count: number = 10
+): Promise<Hadith[]> {
+  const endNum = startNum + count - 1;
+  return getHadiths(bookId, `${startNum}-${endNum}`);
+}
+
+/**
+ * Search hadiths by keyword in Indonesian translation
+ * Samples random hadiths and filters by keyword
+ */
+export async function searchHadiths(
+  keyword: string,
+  bookId: string = 'bukhari',
+  maxResults: number = 10
+): Promise<{ hadith: Hadith; book: string }[]> {
+  const results: { hadith: Hadith; book: string }[] = [];
+  const book = HADITH_BOOKS.find(b => b.id === bookId);
+  if (!book) return results;
+
+  const kw = keyword.toLowerCase();
+  // Sample multiple batches until we have enough results (max 5 batches of 20)
+  const batchSize = 20;
+  const maxBatches = 5;
+
+  for (let batch = 0; batch < maxBatches && results.length < maxResults; batch++) {
+    const startNum = Math.floor(Math.random() * (book.total - batchSize)) + 1;
+    const hadiths = await getHadithsByRange(bookId, startNum, batchSize);
+    for (const h of hadiths) {
+      const searchable = `${h.arab} ${h.translation ?? ''}`.toLowerCase();
+      if (searchable.includes(kw) && results.length < maxResults) {
+        results.push({ hadith: h, book: book.name });
+      }
+    }
+  }
+
+  return results;
 }

@@ -52,7 +52,7 @@ export function QuranPage() {
           Al-Qur'an
         </h2>
         <div className="w-10 flex items-center justify-end">
-          <button className="flex cursor-pointer items-center justify-center rounded-lg h-10 w-10 text-slate-900 dark:text-slate-100">
+          <button onClick={() => navigate('/bookmarks')} className="flex cursor-pointer items-center justify-center rounded-lg h-10 w-10 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
             <span className="material-symbols-outlined">bookmark</span>
           </button>
         </div>

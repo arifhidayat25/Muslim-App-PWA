@@ -5,17 +5,11 @@ import { useStore } from '../lib/store';
 import { usePrayerTimes } from '../hooks/usePrayerTimes';
 import { useHijriDate } from '../hooks/useHijriDate';
 
-const quickActions = [
-  { label: "Al-Qur'an", icon: 'menu_book', path: '/quran' },
-  { label: 'Kiblat', icon: 'explore', path: '/qibla' },
-  { label: 'Dzikir', icon: 'fingerprint', path: '/dhikr' },
-  { label: 'Doa', icon: 'front_hand', path: '/doa' },
-  { label: 'Masjid', icon: 'mosque', path: '/mosque-finder' },
-  { label: 'Asmaul Husna', icon: 'auto_awesome', path: '/asmaul-husna' },
-  { label: 'Hadits', icon: 'auto_stories', path: '/hadith' },
-  { label: 'Kalender', icon: 'event', path: '/calendar' },
-  { label: 'Jadwal Sholat', icon: 'prayer_times', path: '/prayer' },
-  { label: 'Panduan Sholat', icon: 'featured_play_list', path: '/sholat' },
+const featuredActions = [
+  { label: "Al-Qur'an", icon: 'menu_book', path: '/quran', sub: '114 Surah' },
+  { label: 'Kiblat', icon: 'explore', path: '/qibla', sub: 'Arah Makkah' },
+  { label: 'Dzikir', icon: 'fingerprint', path: '/dhikr', sub: 'Hitung Tasbih' },
+  { label: 'Panduan Sholat', icon: 'featured_play_list', path: '/sholat', sub: 'Tata Cara' },
 ];
 
 const PRAYER_NAMES = ['Subuh', 'Dzuhur', 'Ashar', 'Maghrib', 'Isya'];
@@ -201,23 +195,41 @@ export function Dashboard() {
           </div>
         </section>
 
-        {/* Quick Actions Grid */}
+        {/* Featured Actions 2x2 Grid */}
         <section>
-          <h3 className="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest px-2 mb-4">
+          <h3 className="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest px-1 mb-3">
             Fitur Utama
           </h3>
-          <div className="grid grid-cols-3 gap-4">
-            {quickActions.map((action, i) => (
-              <motion.div key={action.path} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
-                <Link to={action.path} className="flex flex-col items-center gap-2 group">
-                  <div className="size-16 rounded-2xl bg-white dark:bg-slate-900 shadow-sm border border-slate-100 dark:border-slate-800 flex items-center justify-center transition-all group-active:scale-95 group-active:bg-primary/5">
-                    <span className="material-symbols-outlined text-primary text-3xl">{action.icon}</span>
+          <div className="grid grid-cols-2 gap-3">
+            {featuredActions.map((action, i) => (
+              <motion.div key={action.path} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.06 }}>
+                <Link to={action.path} className="group flex flex-col gap-3 bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-100 dark:border-slate-800 shadow-sm active:scale-95 transition-all">
+                  <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                    <span className="material-symbols-outlined text-primary text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>{action.icon}</span>
                   </div>
-                  <p className="text-xs font-semibold text-center">{action.label}</p>
+                  <div>
+                    <p className="font-bold text-sm text-slate-800 dark:text-slate-100 group-hover:text-primary transition-colors leading-tight">{action.label}</p>
+                    <p className="text-xs text-slate-400 dark:text-slate-500 font-medium mt-0.5">{action.sub}</p>
+                  </div>
+                  <div className="flex items-center gap-1 text-primary">
+                    <span className="text-xs font-semibold">Buka</span>
+                    <span className="material-symbols-outlined text-sm">chevron_right</span>
+                  </div>
                 </Link>
               </motion.div>
             ))}
           </div>
+          {/* Lihat Semua Fitur */}
+          <Link
+            to="/semua-fitur"
+            className="mt-3 flex items-center justify-between w-full bg-white dark:bg-slate-900 border border-primary/20 rounded-2xl px-5 py-3.5 text-primary font-bold text-sm shadow-sm active:scale-[0.98] transition-all group"
+          >
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>apps</span>
+              <span>Lihat Semua Fitur</span>
+            </div>
+            <span className="material-symbols-outlined text-lg group-active:translate-x-1 transition-transform">arrow_forward</span>
+          </Link>
         </section>
 
         {/* Target & Last Read Cards */}

@@ -115,13 +115,9 @@ export function MenuPage() {
       {/* Header */}
       <header className="flex items-center bg-white dark:bg-slate-900 p-4 border-b border-primary/10 justify-between sticky top-0 z-50">
         <div className="flex size-12 shrink-0 items-center justify-start">
-          <span className="material-symbols-outlined text-slate-700 dark:text-slate-300">settings</span>
         </div>
         <h2 className="text-lg font-bold leading-tight tracking-tight flex-1 text-center">Profil & Menu</h2>
         <div className="flex w-12 items-center justify-end">
-          <button className="flex items-center justify-center h-12">
-            <span className="material-symbols-outlined text-slate-700 dark:text-slate-300">notifications</span>
-          </button>
         </div>
       </header>
 
@@ -197,11 +193,11 @@ export function MenuPage() {
           ])}
 
           {menuGroup('Bantuan & Tentang', [
-            { icon: 'info', label: 'Tentang Aplikasi', sub: 'Muslim Lifestyle v2.0' },
+            { icon: 'info', label: 'Tentang Aplikasi', sub: 'Muslim Lifestyle v3.0.0' },
           ])}
 
           <div className="pt-4 pb-12">
-            <p className="text-center text-slate-400 text-xs mt-4">Versi Aplikasi 2.0.0</p>
+            <p className="text-center text-slate-400 text-xs mt-4">Versi Aplikasi 3.0.0</p>
           </div>
         </div>
       </main>

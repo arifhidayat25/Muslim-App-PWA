@@ -59,9 +59,6 @@ export function DoaPage() {
             </button>
             <h1 className="text-xl font-bold tracking-tight">Kumpulan Doa</h1>
           </div>
-          <button className="flex items-center justify-center w-10 h-10 rounded-full bg-white dark:bg-slate-800 shadow-sm text-primary">
-            <span className="material-symbols-outlined">bookmark</span>
-          </button>
         </div>
 
         {/* Search Bar */}

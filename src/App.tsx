@@ -15,9 +15,11 @@ import { BookmarksPage } from './pages/BookmarksPage';
 import { KhatamProgressPage } from './pages/KhatamProgressPage';
 import { ReadHistoryPage } from './pages/ReadHistoryPage';
 import { DailyHadithPage } from './pages/DailyHadithPage';
+import { HadithListPage } from './pages/HadithListPage';
 import { DailyDzikrPage } from './pages/DailyDzikrPage';
 import { MosqueFinderPage } from './pages/MosqueFinderPage';
 import { PanduanSholatPage } from './pages/PanduanSholatPage';
+import { AllFeaturesPage } from './pages/AllFeaturesPage';
 import { Toaster } from './components/ui/sonner';
 import { useEffect } from 'react';
 import { useStore } from './lib/store';
@@ -74,10 +76,12 @@ export default function App() {
           <Route path="/khatam" element={<KhatamProgressPage />} />
           <Route path="/read-history" element={<ReadHistoryPage />} />
           <Route path="/hadith" element={<DailyHadithPage />} />
+          <Route path="/hadith/:bookId" element={<HadithListPage />} />
           <Route path="/dzikr-sunnah" element={<DailyDzikrPage />} />
           <Route path="/mosque-finder" element={<MosqueFinderPage />} />
           <Route path="/menu" element={<MenuPage />} />
           <Route path="/sholat" element={<PanduanSholatPage />} />
+          <Route path="/semua-fitur" element={<AllFeaturesPage />} />
         </Routes>
         
         <BottomNav />

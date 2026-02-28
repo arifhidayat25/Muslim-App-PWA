@@ -1,18 +1,19 @@
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useStore } from '../lib/store';
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { useSurahDetail } from '../hooks/useSurahDetail';
 import { AudioPlayer } from '../components/AudioPlayer';
-import { QuranService, Reciter } from '../lib/quran-service';
+import { QuranService, Reciter, Verse } from '../lib/quran-service';
+import { QuranShareModal } from '../components/QuranShareModal';
 
 export function QuranDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const surahNumber = parseInt(id || '1');
 
-  const { setLastReadSurah, addBookmark, bookmarks, updateKhatamProgress, khatamTarget, addReadSession } = useStore();
+  const { setLastReadSurah, addBookmark, removeBookmark, bookmarks, updateKhatamProgress, khatamTarget, addReadSession } = useStore();
   const { surahDetail, loading, error } = useSurahDetail(surahNumber);
 
   const [selectedReciterId, setSelectedReciterId] = useState('05');
@@ -23,9 +24,12 @@ export function QuranDetailPage() {
   const [showArabic, setShowArabic] = useState(true);
   const [showLatin, setShowLatin] = useState(true);
   const [showTranslation, setShowTranslation] = useState(true);
+  const [arabicFontSize, setArabicFontSize] = useState(24);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [isTestMode, setIsTestMode] = useState(false);
   const [testDifficulty, setTestDifficulty] = useState<'easy' | 'hard'>('easy');
   const [revealedWords, setRevealedWords] = useState<Set<string>>(new Set());
+  const [shareTarget, setShareTarget] = useState<Verse | null>(null);
 
   useEffect(() => {
     setRevealedWords(new Set());
@@ -126,15 +130,33 @@ export function QuranDetailPage() {
 
   const handleBookmarkVerse = (verseNumber: number) => {
     if (!surahDetail) return;
-    addBookmark({
-      id: `surah-${surahNumber}-ayah-${verseNumber}`,
-      type: 'ayah',
-      surahNumber,
-      ayahNumber: verseNumber,
-      title: `QS. ${surahDetail.name}: ${verseNumber}`,
-      date: new Date().toISOString(),
-    });
-    toast.success(`Bookmark: QS. ${surahDetail.name}: ${verseNumber}`);
+    const bookmarkId = `surah-${surahNumber}-ayah-${verseNumber}`;
+    
+    if (isVerseBookmarked(verseNumber)) {
+      removeBookmark(bookmarkId);
+      toast.success('Bookmark dihapus');
+    } else {
+      addBookmark({
+        id: bookmarkId,
+        type: 'ayah',
+        surahNumber,
+        ayahNumber: verseNumber,
+        title: `QS. ${surahDetail.name}: ${verseNumber}`,
+        date: new Date().toISOString(),
+      });
+      toast.success(`Bookmark: QS. ${surahDetail.name}: ${verseNumber}`);
+    }
+  };
+
+  const handleCopyVerse = (verse: Verse) => {
+    if (!surahDetail) return;
+    const text = [
+      verse.arabic,
+      verse.translation ? `"${verse.translation}"` : '',
+      `— QS. ${surahDetail.name} [${surahNumber}:${verse.number}]`
+    ].filter(Boolean).join('\n\n');
+    navigator.clipboard.writeText(text);
+    toast.success('Ayat disalin!');
   };
 
   // ---- Loading / Error ----
@@ -184,8 +206,11 @@ export function QuranDetailPage() {
               {surahDetail.translation} • {surahDetail.ayahs} Ayat • {surahDetail.revelation}
             </p>
           </div>
-          <button className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-primary/10 transition-colors shrink-0">
-            <span className="material-symbols-outlined text-slate-600 dark:text-slate-300">more_vert</span>
+          <button
+            onClick={() => setSettingsOpen(true)}
+            className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-primary/10 transition-colors shrink-0"
+          >
+            <span className="material-symbols-outlined text-slate-600 dark:text-slate-300">tune</span>
           </button>
         </div>
 
@@ -216,29 +241,6 @@ export function QuranDetailPage() {
                 </button>
               ))}
             </div>
-          )}
-
-          {!isTestMode && (
-            <>
-              {[
-                { key: 'arab', state: showArabic, set: setShowArabic },
-                { key: 'Latin', state: showLatin, set: setShowLatin },
-                { key: 'Arti', state: showTranslation, set: setShowTranslation },
-              ].map(({ key, state, set }) => (
-                <button
-                  key={key}
-                  onClick={() => set(!state)}
-                  className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all ${
-                    state
-                      ? 'bg-primary text-white shadow-sm shadow-primary/20'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
-                  }`}
-                >
-                  {state && <span className="material-symbols-outlined text-xs">check</span>}
-                  {key.charAt(0).toUpperCase() + key.slice(1)}
-                </button>
-              ))}
-            </>
           )}
         </div>
       </header>
@@ -335,6 +337,18 @@ export function QuranDetailPage() {
               </div>
               <div className="flex items-center gap-1">
                 <button
+                  onClick={() => handleCopyVerse(verse)}
+                  className="flex items-center justify-center w-8 h-8 rounded-full text-slate-400 hover:text-primary transition-colors"
+                >
+                  <span className="material-symbols-outlined text-sm">content_copy</span>
+                </button>
+                <button
+                  onClick={() => setShareTarget(verse)}
+                  className="flex items-center justify-center w-8 h-8 rounded-full text-slate-400 hover:text-primary transition-colors"
+                >
+                  <span className="material-symbols-outlined text-sm">share</span>
+                </button>
+                <button
                   onClick={() => handleBookmarkVerse(verse.number)}
                   className={`flex items-center justify-center w-8 h-8 rounded-full transition-colors ${isVerseBookmarked(verse.number) ? 'text-primary' : 'text-slate-400 hover:text-primary'}`}
                 >
@@ -363,9 +377,9 @@ export function QuranDetailPage() {
               {/* Arabic */}
               {(showArabic || isTestMode) && (
                 <div
-                  className="text-right text-2xl leading-[2.5] mb-5 text-slate-900 dark:text-slate-50"
+                  className="text-right leading-[2.5] mb-5 text-slate-900 dark:text-slate-50 transition-all font-arabic"
                   dir="rtl"
-                  style={{ fontFamily: 'Amiri, serif' }}
+                  style={{ fontSize: `${arabicFontSize}px` }}
                 >
                   {isTestMode ? (
                     <TestModeText
@@ -398,6 +412,89 @@ export function QuranDetailPage() {
           </motion.div>
         ))}
       </div>
+
+      {shareTarget && surahDetail && (
+        <QuranShareModal
+          verse={shareTarget}
+          surahName={surahDetail.name}
+          surahNumber={surahNumber}
+          open={!!shareTarget}
+          onClose={() => setShareTarget(null)}
+        />
+      )}
+
+      {/* Settings Modal */}
+      <AnimatePresence>
+        {settingsOpen && (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              onClick={() => setSettingsOpen(false)} className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm" />
+
+            <motion.div
+              initial={{ y: '-100%' }} animate={{ y: 0 }} exit={{ y: '-100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 280 }}
+              className="fixed top-0 left-0 right-0 z-50 bg-white dark:bg-[#0f1923] rounded-b-3xl shadow-2xl flex flex-col p-5"
+            >
+              <div className="flex items-center justify-between mt-2 mb-6">
+                <h2 className="text-lg font-bold">Tampilan Bacaan</h2>
+                <button onClick={() => setSettingsOpen(false)} className="size-8 flex items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 transition-colors">
+                  <span className="material-symbols-outlined text-slate-500 text-lg">close</span>
+                </button>
+              </div>
+
+              {/* Toggles */}
+              <div className="space-y-4 mb-8">
+                {[
+                  { label: 'Teks Arab', state: showArabic, set: setShowArabic },
+                  { label: 'Teks Latin', state: showLatin, set: setShowLatin },
+                  { label: 'Terjemahan', state: showTranslation, set: setShowTranslation },
+                ].map((item) => (
+                  <div key={item.label} className="flex items-center justify-between">
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">{item.label}</span>
+                    <button
+                      onClick={() => item.set(!item.state)}
+                      className={`relative w-12 h-6 rounded-full transition-colors ${item.state ? 'bg-primary' : 'bg-slate-200 dark:bg-slate-700'}`}
+                    >
+                      <motion.div
+                        className="absolute top-1 bottom-1 w-4 bg-white rounded-full shadow-sm"
+                        animate={{ left: item.state ? 'calc(100% - 20px)' : '4px' }}
+                        transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                      />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {/* Font Size Slider */}
+              <div className="mb-2">
+                <div className="flex items-center justify-between mb-4">
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">Ukuran Teks Arab</span>
+                  <span className="text-xs font-bold text-primary bg-primary/10 px-2 py-1 rounded-lg">{arabicFontSize}px</span>
+                </div>
+                <div className="flex items-center gap-4">
+                  <button onClick={() => setArabicFontSize(v => Math.max(16, v - 2))} className="size-8 rounded-full bg-slate-100 flex items-center justify-center dark:bg-slate-800 text-slate-500 hover:text-primary transition-transform active:scale-95">
+                    <span className="material-symbols-outlined text-sm">remove</span>
+                  </button>
+                  <input
+                    type="range" min="16" max="48" step="2"
+                    value={arabicFontSize}
+                    onChange={(e) => setArabicFontSize(Number(e.target.value))}
+                    className="flex-1 accent-primary h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer dark:bg-slate-700"
+                  />
+                  <button onClick={() => setArabicFontSize(v => Math.min(48, v + 2))} className="size-8 rounded-full bg-slate-100 flex items-center justify-center dark:bg-slate-800 text-slate-500 hover:text-primary transition-transform active:scale-95">
+                    <span className="material-symbols-outlined text-sm">add</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Handle at bottom */}
+              <div className="flex justify-center mt-6 mb-2">
+                <div className="w-12 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700" />
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

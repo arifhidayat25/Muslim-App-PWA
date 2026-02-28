@@ -16,6 +16,16 @@ export function BottomNav() {
   const { selection } = useHaptic();
   const [visible, setVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
+  const [modalOpen, setModalOpen] = useState(false);
+
+  // Watch for modal-open class on body
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setModalOpen(document.body.classList.contains('modal-open'));
+    });
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -35,7 +45,7 @@ export function BottomNav() {
 
   return (
     <motion.nav
-      animate={{ y: visible ? 0 : 100, opacity: visible ? 1 : 0 }}
+      animate={{ y: visible && !modalOpen ? 0 : 100, opacity: visible && !modalOpen ? 1 : 0 }}
       transition={{ duration: 0.25, ease: 'easeInOut' }}
       className="fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-900 border-t border-primary/10 px-2 pb-6 pt-2 z-50"
     >
