@@ -76,11 +76,11 @@ export function SetTargetDialog({ open, onOpenChange }: SetTargetDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Target className="size-5 text-purple-600 dark:text-purple-400" />
-            Set Target Khatam
+      <DialogContent className="w-[calc(100%-1.5rem)] max-w-md max-h-[90dvh] overflow-y-auto p-4 sm:p-6 rounded-[24px] bg-white dark:bg-card-dark border-border-light dark:border-white/10">
+        <DialogHeader className="text-left pr-7">
+          <DialogTitle className="flex items-center gap-2 font-display text-base sm:text-lg">
+            <Target className="size-5 text-primary dark:text-primary-bright shrink-0" />
+            Atur Target Khatam
           </DialogTitle>
         </DialogHeader>
 
@@ -105,19 +105,19 @@ export function SetTargetDialog({ open, onOpenChange }: SetTargetDialogProps) {
                       : 'bg-card border-border hover:border-purple-200 dark:hover:border-purple-800'
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <div className={`size-12 rounded-full flex items-center justify-center ${
+                  <div className="flex items-center gap-2.5 sm:gap-3">
+                    <div className={`size-10 sm:size-12 rounded-full flex items-center justify-center shrink-0 ${
                       isSelected ? 'bg-white/50 dark:bg-black/20' : 'bg-muted'
                     }`}>
-                      <Icon className="size-6" />
+                      <Icon className="size-5 sm:size-6" />
                     </div>
-                    <div className="flex-1 text-left">
-                      <h4 className="font-semibold">{preset.title}</h4>
-                      <p className="text-sm opacity-80">{preset.description}</p>
+                    <div className="flex-1 min-w-0 text-left">
+                      <h4 className="font-semibold text-sm sm:text-base">{preset.title}</h4>
+                      <p className="text-xs sm:text-sm opacity-80">{preset.description}</p>
                     </div>
-                    <div className="text-right">
-                      <div className="text-2xl font-bold">{preset.dailyTarget}</div>
-                      <div className="text-xs opacity-80">ayat/hari</div>
+                    <div className="text-right shrink-0">
+                      <div className="text-xl sm:text-2xl font-bold">{preset.dailyTarget}</div>
+                      <div className="text-[11px] sm:text-xs opacity-80">ayat/hari</div>
                     </div>
                   </div>
                 </button>
@@ -148,7 +148,7 @@ export function SetTargetDialog({ open, onOpenChange }: SetTargetDialogProps) {
 
             {/* Custom Days Input */}
             {selectedType === 'custom' && (
-              <div className="pl-4 space-y-2">
+              <div className="pl-0 sm:pl-4 space-y-2">
                 <Label htmlFor="customDays">Jumlah Hari</Label>
                 <Input
                   id="customDays"
@@ -168,21 +168,21 @@ export function SetTargetDialog({ open, onOpenChange }: SetTargetDialogProps) {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex gap-2 pt-4">
+          <div className="flex flex-col-reverse sm:flex-row gap-2 pt-3">
             <Button
               variant="outline"
               onClick={() => {
                 onOpenChange(false);
                 setSelectedType(null);
               }}
-              className="flex-1"
+              className="w-full sm:flex-1 rounded-xl"
             >
               Batal
             </Button>
             <Button
               onClick={handleSetTarget}
               disabled={!selectedType}
-              className="flex-1 bg-purple-600 hover:bg-purple-700 dark:bg-purple-500 dark:hover:bg-purple-600"
+              className="w-full sm:flex-1 bg-gold hover:bg-gold-bright text-emerald-deep font-display font-bold rounded-xl"
             >
               <Target className="size-4 mr-2" />
               Mulai Target

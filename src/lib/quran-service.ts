@@ -1,3 +1,5 @@
+import { surahList as mockSurahList } from './mock-data';
+
 export interface Surah {
   number: number;
   name: string;
@@ -34,6 +36,10 @@ export interface Reciter {
 
 export class QuranService {
   private static readonly API_BASE_URL = 'https://equran.id/api/v2';
+
+  static getMockSurahList(): Surah[] {
+    return mockSurahList;
+  }
 
   static getRecitations(): Reciter[] {
     return [

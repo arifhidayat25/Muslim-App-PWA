@@ -11,11 +11,11 @@ export default defineConfig({
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'robots.txt'],
       
       manifest: {
-        name: 'Muslim Lifestyle - Aplikasi Ibadah Harian',
-        short_name: 'Muslim App',
+        name: 'NurSalam · Muslim Lifestyle',
+        short_name: 'NurSalam',
         description: 'Aplikasi lengkap untuk membantu aktivitas ibadah harian umat Muslim, termasuk jadwal sholat, Al-Quran, Asmaul Husna, doa-doa, dan arah kiblat.',
-        theme_color: '#10b981',
-        background_color: '#ffffff',
+        theme_color: '#0F8A54',
+        background_color: '#F5F7F5',
         display: 'standalone',
         scope: '/',
         start_url: '/',

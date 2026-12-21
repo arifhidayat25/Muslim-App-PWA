@@ -28,34 +28,34 @@ export function InstallPrompt() {
   }
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:max-w-md z-50 animate-in slide-in-from-bottom-5">
-      <div className="bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-2xl shadow-2xl p-4 backdrop-blur-sm border border-emerald-400/20">
+    <div className="fixed bottom-20 left-4 right-4 md:left-auto md:right-4 md:max-w-md z-40 animate-in slide-in-from-bottom-5">
+      <div className="bg-grad-emerald-hero text-white rounded-2xl shadow-ns-float p-4 backdrop-blur-sm border border-white/15">
         <div className="flex items-start gap-3">
-          <div className="flex-shrink-0 w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
-            <Download className="w-6 h-6" />
+          <div className="flex-shrink-0 w-11 h-11 bg-white/10 rounded-xl flex items-center justify-center border border-white/15">
+            <Download className="w-5 h-5 text-gold" />
           </div>
           
           <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-base mb-1">
-              Install Muslim Lifestyle
+            <h3 className="font-display font-bold text-sm mb-1">
+              Install NurSalam PWA
             </h3>
-            <p className="text-sm text-emerald-50 mb-3">
-              Akses lebih cepat dengan install aplikasi di perangkat Anda
+            <p className="text-xs text-[#D1E4DC] mb-3">
+              Akses lebih cepat dan nyaman langsung dari layar utama perangkat Anda.
             </p>
             
             <div className="flex gap-2">
               <button
                 onClick={handleInstall}
-                className="flex-1 bg-white text-emerald-600 hover:bg-emerald-50 font-medium py-2 px-4 rounded-lg transition-colors text-sm"
+                className="flex-1 bg-gold text-emerald-deep hover:bg-gold-bright font-display font-bold py-2 px-4 rounded-xl transition-colors text-xs"
               >
                 Install Sekarang
               </button>
               <button
                 onClick={handleDismiss}
-                className="px-3 py-2 hover:bg-white/10 rounded-lg transition-colors"
-                aria-label="Dismiss"
+                className="px-3 py-2 hover:bg-white/10 rounded-xl transition-colors"
+                aria-label="Tutup"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
           </div>

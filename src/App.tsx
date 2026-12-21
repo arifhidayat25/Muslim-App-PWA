@@ -55,7 +55,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen overflow-x-clip bg-background-light dark:bg-background-dark text-[#0F1B17] dark:text-[#F0F5F2] font-sans">
         <OfflineIndicator />
         
         <Routes>

@@ -61,17 +61,17 @@ export function AudioPlayer({ audioUrl, title, autoPlay = false }: AudioPlayerPr
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center p-4">
-        <Loader2 className="size-5 animate-spin text-emerald-600 mr-2" />
-        <p className="text-sm text-muted-foreground">Memuat audio...</p>
+      <div className="flex items-center justify-center p-4 rounded-[18px] bg-emerald-deep text-white">
+        <Loader2 className="size-5 animate-spin text-gold mr-2" />
+        <p className="text-xs font-medium text-[#D1E4DC]">Memuat audio...</p>
       </div>
     );
   }
 
   if (isError) {
     return (
-      <div className="flex items-center justify-between p-2">
-        <p className="text-amber-600 dark:text-amber-400 text-sm">{errorMessage}</p>
+      <div className="flex items-center justify-between p-3 rounded-[16px] bg-amber-soft dark:bg-amber-900/25 border border-gold/30">
+        <p className="text-gold-deep dark:text-gold text-xs font-medium">{errorMessage}</p>
         <Button variant="outline" size="sm" onClick={() => loadAudio(audioUrl)}>
           <RotateCcw className="size-4" />
         </Button>
@@ -82,9 +82,9 @@ export function AudioPlayer({ audioUrl, title, autoPlay = false }: AudioPlayerPr
   if (!audioUrl) return null;
 
   return (
-    <Card className="p-4 bg-emerald-100/50 dark:bg-emerald-900/30 border-none">
+    <Card className="p-4 bg-emerald-deep text-white border border-white/10 rounded-[20px] shadow-ns-float">
       {title && (
-        <p className="text-emerald-600 dark:text-emerald-400 font-semibold text-sm truncate mb-2">
+        <p className="text-gold font-display font-bold text-xs truncate mb-2.5">
           {title}
         </p>
       )}
@@ -93,26 +93,26 @@ export function AudioPlayer({ audioUrl, title, autoPlay = false }: AudioPlayerPr
           value={[currentTime]} max={duration || 1} step={1}
           onValueChange={(v: number[]) => seek(v[0])} disabled={!isLoaded}
         />
-        <div className="flex justify-between text-xs text-muted-foreground">
+        <div className="flex justify-between text-[11px] text-[#D1E4DC]">
           <span>{formatTime(currentTime)}</span>
           <span>{formatTime(duration)}</span>
         </div>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1">
-            <Button variant="ghost" size="sm" onClick={handleToggleMute} disabled={!isLoaded}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1 min-w-0">
+            <Button variant="ghost" size="sm" onClick={handleToggleMute} disabled={!isLoaded} className="text-white hover:bg-white/10 px-2">
               {isMuted || volume === 0 ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
             </Button>
             <Slider
               value={[isMuted ? 0 : volume]} max={1} step={0.1}
               onValueChange={(v: number[]) => { setVolume(v[0]); setIsMuted(v[0] === 0); }}
-              disabled={!isLoaded} className="w-20"
+              disabled={!isLoaded} className="w-14 sm:w-20"
             />
           </div>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={handleSpeedChange} disabled={!isLoaded} className="w-14 text-xs">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <Button variant="ghost" size="sm" onClick={handleSpeedChange} disabled={!isLoaded} className="px-2.5 text-xs text-white hover:bg-white/10">
               {playbackRate}x
             </Button>
-            <Button onClick={isPlaying ? pause : play} disabled={!isLoaded} className="bg-emerald-600 hover:bg-emerald-700 text-white size-10 rounded-full">
+            <Button onClick={isPlaying ? pause : play} disabled={!isLoaded} className="bg-gold hover:bg-gold-bright text-emerald-deep size-10 rounded-full shadow-md">
               {isPlaying ? <Pause className="size-5" /> : <Play className="size-5" />}
             </Button>
           </div>

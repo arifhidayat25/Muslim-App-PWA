@@ -1,8 +1,10 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { useStore } from '../lib/store';
 import { useNavigate } from 'react-router-dom';
+import { Bookmark, ChevronRight, History, Loader2, Search, SearchX } from 'lucide-react';
+import { useStore } from '../lib/store';
 import { useQuranSurahList } from '../hooks/useQuranSurahList';
+import { PageHeader } from '../components/ui/PageHeader';
 
 export function QuranPage() {
   const [search, setSearch] = useState('');
@@ -11,10 +13,11 @@ export function QuranPage() {
   const { surahList, loading, error } = useQuranSurahList();
 
   const safeSurahList = surahList || [];
-  const filteredSurah = safeSurahList.filter((surah) =>
-    surah.name.toLowerCase().includes(search.toLowerCase()) ||
-    surah.translation.toLowerCase().includes(search.toLowerCase()) ||
-    (surah.arabicName && surah.arabicName.includes(search))
+  const filteredSurah = safeSurahList.filter(
+    (surah) =>
+      surah.name.toLowerCase().includes(search.toLowerCase()) ||
+      surah.translation.toLowerCase().includes(search.toLowerCase()) ||
+      (surah.arabicName && surah.arabicName.includes(search))
   );
 
   const lastRead = lastReadSurah
@@ -23,9 +26,9 @@ export function QuranPage() {
 
   if (loading) {
     return (
-      <div className="bg-background-light dark:bg-background-dark min-h-screen flex items-center justify-center font-display">
-        <div className="flex flex-col items-center gap-3 text-slate-500">
-          <span className="material-symbols-outlined text-primary text-4xl animate-spin">sync</span>
+      <div className="bg-background-light dark:bg-background-dark min-h-screen flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3 text-[#75857E]">
+          <Loader2 className="size-8 text-primary animate-spin" />
           <p className="text-sm font-medium">Memuat daftar surah...</p>
         </div>
       </div>
@@ -34,126 +37,140 @@ export function QuranPage() {
 
   if (error && safeSurahList.length === 0) {
     return (
-      <div className="bg-background-light dark:bg-background-dark min-h-screen flex flex-col items-center justify-center gap-3 px-6 font-display">
-        <span className="material-symbols-outlined text-red-400 text-4xl">error</span>
-        <p className="text-center text-slate-600 dark:text-slate-400 text-sm">{error}</p>
+      <div className="bg-background-light dark:bg-background-dark min-h-screen flex flex-col items-center justify-center gap-3 px-6">
+        <span className="material-symbols-outlined text-[#D14343] text-4xl">error</span>
+        <p className="text-center text-[#4D5E57] dark:text-[#8FB2A4] text-sm">{error}</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen flex flex-col pb-24 font-display">
-      {/* Header */}
-      <header className="flex items-center bg-white dark:bg-background-dark p-4 pb-2 justify-between sticky top-0 z-10 border-b border-slate-100 dark:border-slate-800">
-        <div className="text-slate-900 dark:text-slate-100 flex size-10 shrink-0 items-center justify-center">
-          <span className="material-symbols-outlined text-primary">menu_book</span>
-        </div>
-        <h2 className="text-slate-900 dark:text-slate-100 text-lg font-bold leading-tight flex-1 text-center uppercase tracking-wider">
-          Al-Qur'an
-        </h2>
-        <div className="w-10 flex items-center justify-end">
-          <button onClick={() => navigate('/bookmarks')} className="flex cursor-pointer items-center justify-center rounded-lg h-10 w-10 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-            <span className="material-symbols-outlined">bookmark</span>
+    <div className="bg-background-light dark:bg-background-dark text-[#0F1B17] dark:text-[#F0F5F2] min-h-screen flex flex-col pb-28">
+      <PageHeader
+        title="Al-Qur'an Digital"
+        subtitle="114 Surah · Terjemahan & Murattal"
+        showBack={false}
+        rightElement={
+          <button
+            type="button"
+            onClick={() => navigate('/bookmarks')}
+            aria-label="Bookmark Ayat"
+            className="size-[38px] rounded-[13px] bg-white dark:bg-card-dark border border-border-light dark:border-white/10 shadow-ns-soft flex items-center justify-center text-primary dark:text-primary-bright hover:bg-primary-soft/50 transition-colors"
+          >
+            <Bookmark className="size-[18px]" />
           </button>
-        </div>
-      </header>
+        }
+      />
 
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 px-4 sm:px-6 max-w-lg md:max-w-2xl lg:max-w-4xl w-full mx-auto space-y-5 mt-2">
         {/* Search Bar */}
-        <div className="px-4 py-4 bg-white dark:bg-background-dark">
-          <label className="flex min-w-40 h-12 w-full">
-            <div className="flex w-full flex-1 items-stretch rounded-xl h-full border border-slate-200 dark:border-slate-800 focus-within:ring-2 focus-within:ring-primary/50 transition-all bg-slate-50 dark:bg-slate-900/50">
-              <div className="text-primary flex items-center justify-center pl-4">
-                <span className="material-symbols-outlined">search</span>
-              </div>
-              <input
-                className="form-input flex w-full min-w-0 flex-1 border-none bg-transparent focus:outline-none h-full placeholder:text-slate-400 px-3 text-sm font-medium text-slate-900 dark:text-white"
-                placeholder="Cari Surah atau Terjemahan..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-          </label>
+        <div className="relative flex items-center bg-white dark:bg-card-dark rounded-[14px] border border-border-light dark:border-white/10 shadow-ns-soft px-3.5 h-11 focus-within:ring-2 focus-within:ring-primary/30 transition-all">
+          <Search className="size-4 text-[#75857E] dark:text-[#8FB2A4] shrink-0" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari surah atau arti (Al-Mulk, Yasin...)"
+            className="flex-1 bg-transparent px-2.5 text-[13px] text-[#0F1B17] dark:text-white placeholder:text-[#75857E] dark:placeholder:text-[#8FB2A4] outline-none"
+          />
         </div>
 
-        {/* Last Read Widget */}
+        {/* Last Read Hero Banner */}
         {lastRead && !search && (
-          <div className="px-4 py-2">
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="relative flex items-stretch justify-start rounded-2xl shadow-md overflow-hidden bg-primary text-white p-5 cursor-pointer active:scale-[0.98] transition-all"
-              onClick={() => navigate(`/quran/${lastRead.number}`)}
-            >
-              <div className="absolute right-[-20px] bottom-[-20px] opacity-20">
-                <span className="material-symbols-outlined" style={{ fontSize: 96 }}>menu_book</span>
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            onClick={() => navigate(`/quran/${lastRead.number}`)}
+            className="relative overflow-hidden rounded-[22px] bg-grad-emerald-hero text-white p-4 sm:p-5 shadow-ns-card cursor-pointer active:scale-[0.99] transition-transform"
+          >
+            <div className="absolute -right-6 -top-6 size-32 rounded-full bg-gold/10 pointer-events-none" />
+            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold text-[#D1E4DC]">
+                  <History className="size-3.5 text-gold" />
+                  Terakhir Dibaca · Surah ke-{lastRead.number}
+                </span>
+                <h2 className="font-display font-bold text-xl mt-1.5 truncate">
+                  QS. {lastRead.name}
+                </h2>
+                <p className="text-xs text-gold font-medium mt-0.5">
+                  {lastRead.translation} · {lastRead.ayahs} Ayat
+                </p>
               </div>
-              <div className="flex items-center gap-2 mb-4 absolute top-5 left-5">
-                <span className="material-symbols-outlined text-sm">history</span>
-                <p className="text-white/90 text-sm font-medium uppercase tracking-widest">Terakhir Dibaca</p>
+
+              <div className="text-right shrink-0">
+                {lastRead.arabicName && (
+                  <p className="font-arabic text-2xl text-white/95 leading-none mb-3">
+                    {lastRead.arabicName}
+                  </p>
+                )}
+                <span className="inline-flex items-center gap-1 rounded-xl bg-gold text-emerald-deep px-3.5 py-2 text-xs font-display font-bold shadow-sm">
+                  Lanjutkan <ChevronRight className="size-3.5" strokeWidth={2.5} />
+                </span>
               </div>
-              <div className="flex justify-between items-end w-full mt-8">
-                <div className="z-10">
-                  <h3 className="text-2xl font-bold leading-tight">{lastRead.name}</h3>
-                  <p className="text-white/80 text-base font-normal mt-1">{lastRead.ayahs} Ayat</p>
-                </div>
-                <button className="z-10 flex items-center justify-center rounded-full bg-white text-primary px-4 py-2 text-sm font-bold shadow-md">
-                  Lanjutkan
-                  <span className="material-symbols-outlined ml-1 text-sm">arrow_forward_ios</span>
-                </button>
-              </div>
-            </motion.div>
-          </div>
+            </div>
+          </motion.div>
         )}
 
         {/* Surah List */}
-        <div className="px-4 mt-4">
-          <div className="flex items-center justify-between pb-4">
-            <h2 className="text-xl font-extrabold leading-tight tracking-tight">Daftar Surah</h2>
-            <span className="text-xs text-slate-400">{filteredSurah.length} surah</span>
+        <section>
+          <div className="flex items-center justify-between mb-3 px-0.5">
+            <h2 className="font-display font-bold text-[15.5px]">Daftar Surah</h2>
+            <span className="text-xs font-medium text-[#75857E] dark:text-[#8FB2A4]">
+              {filteredSurah.length} surah
+            </span>
           </div>
 
-          <div className="space-y-0">
+          <div className="rounded-[20px] border border-border-light dark:border-white/10 shadow-ns-card grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-px bg-white dark:bg-card-dark md:bg-[#ECF1EE] dark:md:bg-white/10 overflow-hidden">
             {filteredSurah.map((surah, index) => (
-              <motion.div
+              <motion.button
+                type="button"
                 key={surah.number}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ delay: Math.min(index * 0.02, 0.5) }}
-                className="flex items-center gap-4 py-4 border-b border-slate-50 dark:border-slate-800/50 hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors cursor-pointer group px-1"
+                transition={{ delay: Math.min(index * 0.015, 0.35) }}
                 onClick={() => navigate(`/quran/${surah.number}`)}
+                className="w-full text-left flex items-center gap-3.5 px-4 py-3.5 bg-white dark:bg-card-dark hover:bg-primary-soft/40 dark:hover:bg-white/5 transition-colors group"
               >
-                {/* Surah Number Diamond */}
-                <div className="relative flex items-center justify-center w-10 h-10 shrink-0">
-                  <div className="absolute inset-0 bg-primary/10 rounded-lg rotate-45 group-hover:bg-primary/20 transition-colors" />
-                  <span className="relative text-primary font-bold text-sm">{surah.number}</span>
+                {/* Emerald Number Badge */}
+                <div className="relative flex items-center justify-center size-10 shrink-0">
+                  <div className="absolute inset-0.5 bg-primary-soft dark:bg-primary/15 border border-primary-tint dark:border-primary/30 rounded-[10px] rotate-45 group-hover:bg-primary/20 transition-colors" />
+                  <span className="relative font-display font-bold text-xs text-primary dark:text-primary-bright">
+                    {surah.number}
+                  </span>
                 </div>
 
                 {/* Surah Info */}
-                <div className="flex flex-1 flex-col justify-center">
-                  <div className="flex items-center justify-between">
-                    <p className="text-base font-bold leading-none mb-1">{surah.name}</p>
-                    <p className="text-primary font-serif text-xl" dir="rtl">{surah.arabicName}</p>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-display font-semibold text-sm text-[#0F1B17] dark:text-white truncate">
+                      {surah.name}
+                    </p>
+                    <p className="font-arabic text-lg text-emerald-deep dark:text-primary-bright shrink-0">
+                      {surah.arabicName}
+                    </p>
                   </div>
-                  <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-xs font-medium uppercase tracking-tight">
-                    <span>{surah.translation}</span>
-                    <span className="w-1 h-1 rounded-full bg-slate-300" />
-                    <span>{surah.ayahs} AYAT</span>
-                    <span className="w-1 h-1 rounded-full bg-slate-300" />
-                    <span>{surah.revelation}</span>
+                  <div className="flex items-center gap-1.5 text-[11px] text-[#75857E] dark:text-[#8FB2A4] mt-0.5">
+                    <span className="truncate">{surah.translation}</span>
+                    <span>·</span>
+                    <span className="shrink-0">{surah.ayahs} Ayat</span>
+                    <span>·</span>
+                    <span className="shrink-0">{surah.revelation}</span>
                   </div>
                 </div>
-              </motion.div>
+              </motion.button>
             ))}
           </div>
 
           {filteredSurah.length === 0 && search && (
-            <div className="py-12 text-center">
-              <span className="material-symbols-outlined text-slate-300 text-5xl mb-3 block">search_off</span>
-              <p className="text-slate-500 font-medium">Surah "{search}" tidak ditemukan</p>
+            <div className="py-12 text-center bg-white dark:bg-card-dark rounded-[20px] border border-border-light dark:border-white/10">
+              <SearchX className="size-10 text-[#75857E] mx-auto mb-2 opacity-60" />
+              <p className="text-sm font-medium text-[#4D5E57] dark:text-[#8FB2A4]">
+                Surah &ldquo;{search}&rdquo; tidak ditemukan
+              </p>
             </div>
           )}
-        </div>
+        </section>
       </main>
     </div>
   );

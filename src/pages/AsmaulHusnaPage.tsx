@@ -1,12 +1,12 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Bookmark, ChevronLeft, ChevronRight, LayoutGrid, Search, Share2, Shuffle, Star, X } from 'lucide-react';
 import asmaulHusnaData from '../../dataAsmaulHusna.json';
+import { PageHeader } from '../components/ui/PageHeader';
 
 const asmaulHusna = asmaulHusnaData.data;
 
 export function AsmaulHusnaPage() {
-  const navigate = useNavigate();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(0);
   const [bookmarked, setBookmarked] = useState<number[]>([]);
@@ -14,7 +14,7 @@ export function AsmaulHusnaPage() {
   const [showGrid, setShowGrid] = useState(false);
 
   const current = asmaulHusna[currentIndex];
-  const featuredIndex = new Date().getDate() % 99; // "Name of the Day"
+  const featuredIndex = new Date().getDate() % 99;
   const featured = asmaulHusna[featuredIndex];
 
   useEffect(() => {
@@ -30,215 +30,258 @@ export function AsmaulHusnaPage() {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') next();
       if (e.key === 'ArrowLeft') prev();
-      if (e.key === 'Escape') { setShowGrid(false); setSearchQuery(''); }
+      if (e.key === 'Escape') {
+        setShowGrid(false);
+        setSearchQuery('');
+      }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentIndex]);
 
-  const next = () => { setDirection(1); setCurrentIndex((i) => (i + 1) % asmaulHusna.length); };
-  const prev = () => { setDirection(-1); setCurrentIndex((i) => (i - 1 + asmaulHusna.length) % asmaulHusna.length); };
-  const jumpTo = (i: number) => { setDirection(i > currentIndex ? 1 : -1); setCurrentIndex(i); setShowGrid(false); setSearchQuery(''); };
+  const next = () => {
+    setDirection(1);
+    setCurrentIndex((i) => (i + 1) % asmaulHusna.length);
+  };
+  const prev = () => {
+    setDirection(-1);
+    setCurrentIndex((i) => (i - 1 + asmaulHusna.length) % asmaulHusna.length);
+  };
+  const jumpTo = (i: number) => {
+    setDirection(i > currentIndex ? 1 : -1);
+    setCurrentIndex(i);
+    setShowGrid(false);
+    setSearchQuery('');
+  };
   const toggleBookmark = () => {
-    setBookmarked((b) => b.includes(currentIndex) ? b.filter((x) => x !== currentIndex) : [...b, currentIndex]);
+    setBookmarked((b) =>
+      b.includes(currentIndex) ? b.filter((x) => x !== currentIndex) : [...b, currentIndex]
+    );
   };
   const share = async () => {
     const text = `${current.arabic} - ${current.latin}\n${current.translation_id}`;
-    if (navigator.share) { try { await navigator.share({ title: current.latin, text }); } catch {} }
-    else { navigator.clipboard.writeText(text); }
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: current.latin, text });
+      } catch {}
+    } else {
+      navigator.clipboard.writeText(text);
+    }
   };
 
   const filtered = searchQuery
-    ? asmaulHusna.filter((a) =>
-        a.latin.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        a.translation_id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        a.arabic.includes(searchQuery)
+    ? asmaulHusna.filter(
+        (a) =>
+          a.latin.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          a.translation_id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          a.arabic.includes(searchQuery)
       )
     : [];
 
   return (
-    <div className="bg-background-light dark:bg-background-dark min-h-screen pb-24 font-display text-slate-900 dark:text-slate-100">
-      {/* Header */}
-      <header className="sticky top-0 z-30 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md px-4 py-4 flex items-center justify-between">
-        <button
-          onClick={() => navigate(-1)}
-          className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-primary/10 transition-colors"
-        >
-          <span className="material-symbols-outlined">arrow_back</span>
-        </button>
-        <h1 className="text-xl font-extrabold tracking-tight">Asmaul Husna</h1>
-        <button
-          onClick={() => setShowGrid(true)}
-          className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-primary/10 transition-colors"
-        >
-          <span className="material-symbols-outlined">grid_view</span>
-        </button>
-      </header>
+    <div className="bg-background-light dark:bg-background-dark min-h-screen pb-28 text-[#0F1B17] dark:text-[#F0F5F2]">
+      <PageHeader
+        title="Asmaul Husna"
+        subtitle="99 Nama Indah Allah SWT"
+        rightElement={
+          <button
+            type="button"
+            onClick={() => setShowGrid(true)}
+            aria-label="Tampilan Grid 99 Nama"
+            className="size-[38px] rounded-[13px] bg-white dark:bg-card-dark border border-border-light dark:border-white/10 shadow-ns-soft flex items-center justify-center text-primary dark:text-primary-bright"
+          >
+            <LayoutGrid className="size-[18px]" />
+          </button>
+        }
+      />
 
-      <main className="max-w-xl mx-auto px-4">
+      <main className="max-w-lg md:max-w-2xl lg:max-w-4xl mx-auto px-4 sm:px-6 space-y-5 mt-1">
         {/* Search Bar */}
-        <div className="relative mb-6">
-          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-            <span className="material-symbols-outlined text-primary">search</span>
+        <div className="relative">
+          <div className="flex items-center bg-white dark:bg-card-dark rounded-[14px] border border-border-light dark:border-white/10 shadow-ns-soft px-3.5 h-11 focus-within:ring-2 focus-within:ring-primary/30 transition-all">
+            <Search className="size-4 text-[#75857E] shrink-0" />
+            <input
+              className="flex-1 bg-transparent px-2.5 text-[13px] outline-none placeholder:text-[#75857E] dark:text-white"
+              placeholder="Cari nama Allah (Ar-Rahman, Al-Latif...)"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
           </div>
-          <input
-            className="block w-full pl-12 pr-4 py-3 bg-white dark:bg-slate-800 border-none rounded-xl shadow-sm focus:ring-2 focus:ring-primary outline-none placeholder-slate-400"
-            placeholder="Cari Nama Allah (Transliterasi atau Arti)..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-          {/* Search results */}
+
           {searchQuery && (
-            <div className="absolute top-full left-0 right-0 z-20 mt-1 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-100 dark:border-slate-700 max-h-56 overflow-y-auto">
-              {filtered.length > 0 ? filtered.map((item, i) => (
-                <button
-                  key={item.index}
-                  onClick={() => { jumpTo(parseInt(item.index) - 1); setSearchQuery(''); }}
-                  className={`w-full p-3 text-left flex items-center gap-3 hover:bg-primary/5 transition-colors ${i < filtered.length - 1 ? 'border-b border-slate-50 dark:border-slate-700' : ''}`}
-                >
-                  <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold">{item.index}</div>
-                  <div>
-                    <p className="font-bold text-sm">{item.latin}</p>
-                    <p className="text-xs text-slate-500">{item.translation_id}</p>
-                  </div>
-                </button>
-              )) : (
-                <div className="p-4 text-center text-sm text-slate-400">Tidak ditemukan</div>
+            <div className="absolute top-full left-0 right-0 z-20 mt-1.5 bg-white dark:bg-card-dark rounded-2xl shadow-ns-float border border-border-light dark:border-white/10 max-h-56 overflow-y-auto divide-y divide-[#ECF1EE] dark:divide-white/5">
+              {filtered.length > 0 ? (
+                filtered.map((item) => (
+                  <button
+                    key={item.index}
+                    type="button"
+                    onClick={() => {
+                      jumpTo(parseInt(item.index) - 1);
+                      setSearchQuery('');
+                    }}
+                    className="w-full p-3 text-left flex items-center gap-3 hover:bg-primary-soft/40 transition-colors"
+                  >
+                    <div className="size-8 rounded-lg bg-primary text-white flex items-center justify-center text-xs font-bold shrink-0">
+                      {item.index}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-display font-bold text-sm">{item.latin}</p>
+                      <p className="text-xs text-[#75857E] truncate">{item.translation_id}</p>
+                    </div>
+                  </button>
+                ))
+              ) : (
+                <div className="p-4 text-center text-xs text-[#75857E]">Tidak ditemukan</div>
               )}
             </div>
           )}
         </div>
 
-        {/* Featured Name of the Day */}
-        <section className="mb-8">
-          <h2 className="text-sm font-bold uppercase tracking-widest text-primary mb-3">Nama Hari Ini</h2>
-          <div className="relative overflow-hidden rounded-2xl bg-primary p-6 shadow-xl shadow-primary/20 text-white">
-            <div className="absolute -top-10 -right-10 opacity-10 pointer-events-none">
-              <span className="material-symbols-outlined" style={{ fontSize: 160 }}>auto_awesome</span>
+        {/* Featured Hero Card (Screen 08 style) */}
+        <section
+          onClick={() => jumpTo(parseInt(featured.index) - 1)}
+          className="relative overflow-hidden rounded-[24px] bg-grad-emerald-hero p-5 shadow-ns-card text-white cursor-pointer"
+        >
+          <div className="absolute -right-8 -top-8 size-36 rounded-full bg-gold/10 pointer-events-none" />
+          <div className="relative z-10 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <span className="inline-block px-3 py-1 bg-white/15 rounded-full text-[10px] font-bold text-gold">
+                Nama ke-{featured.index} dari 99
+              </span>
+              <h2 className="font-display font-bold text-xl sm:text-2xl mt-2.5 truncate">{featured.latin}</h2>
+              <p className="text-[#D1E4DC] text-xs font-medium mt-0.5">{featured.translation_id}</p>
             </div>
-            <div className="relative z-10 flex justify-between items-start">
-              <div className="flex-1">
-                <span className="inline-block px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-[10px] font-bold mb-3 uppercase tracking-wider">
-                  No. {featured.index}
-                </span>
-                <h3 className="text-3xl font-bold mb-1">{featured.latin}</h3>
-                <p className="text-white/90 text-sm font-medium italic mb-4">{featured.translation_id}</p>
-                <button
-                  onClick={() => jumpTo(parseInt(featured.index) - 1)}
-                  className="px-5 py-2 bg-white text-primary rounded-lg text-sm font-bold flex items-center gap-2"
-                >
-                  Pelajari Selengkapnya
-                  <span className="material-symbols-outlined text-sm">arrow_forward</span>
-                </button>
-              </div>
-              <div className="flex-shrink-0 text-center ml-4">
-                <div className="text-5xl leading-none mb-3" style={{ fontFamily: 'serif' }}>{featured.arabic}</div>
-              </div>
-            </div>
+            <p className="font-arabic text-3xl sm:text-4xl text-white shrink-0">{featured.arabic}</p>
           </div>
         </section>
 
         {/* Progress Bar */}
-        <div className="mb-6">
-          <div className="flex justify-between text-xs text-slate-500 mb-1">
+        <div>
+          <div className="flex justify-between text-xs text-[#75857E] dark:text-[#8FB2A4] mb-1.5">
             <span>Nama ke-{current.index} dari 99</span>
-            <button onClick={() => jumpTo(Math.floor(Math.random() * 99))} className="text-primary font-bold">🎲 Acak</button>
+            <button
+              type="button"
+              onClick={() => jumpTo(Math.floor(Math.random() * 99))}
+              className="text-primary dark:text-primary-bright font-bold inline-flex items-center gap-1"
+            >
+              <Shuffle className="size-3.5" /> Acak
+            </button>
           </div>
-          <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-[#E5EBE7] dark:bg-white/10 rounded-full overflow-hidden">
             <motion.div
               className="h-full bg-primary rounded-full"
               animate={{ width: `${(parseInt(current.index) / 99) * 100}%` }}
-              transition={{ duration: 0.4 }}
+              transition={{ duration: 0.35 }}
             />
           </div>
         </div>
 
-        {/* Main Card */}
-        <div className="relative h-72 mb-6">
+        {/* Interactive Flashcard */}
+        <div className="relative min-h-[260px]">
           <AnimatePresence mode="wait" custom={direction}>
             <motion.div
               key={current.index}
               custom={direction}
-              initial={{ x: direction > 0 ? 80 : -80, opacity: 0 }}
+              initial={{ x: direction > 0 ? 70 : -70, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
-              exit={{ x: direction > 0 ? -80 : 80, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-              className="absolute inset-0 bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col items-center justify-center text-center"
+              exit={{ x: direction > 0 ? -70 : 70, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 28 }}
+              className="bg-white dark:bg-card-dark rounded-[24px] p-5 sm:p-6 shadow-ns-card border border-border-light dark:border-white/10 min-h-[260px] flex flex-col justify-between text-center"
             >
-              <div className="flex justify-between items-start w-full mb-4 absolute top-4 left-4 right-4">
-                <span className="text-[10px] font-bold text-slate-400 bg-slate-50 dark:bg-slate-800 px-2 py-0.5 rounded-full">{current.index}</span>
+              <div className="flex justify-between items-center w-full mb-3">
+                <span className="text-[10.5px] font-bold text-primary bg-primary-soft dark:bg-primary/20 px-2.5 py-0.5 rounded-lg">
+                  {current.index}
+                </span>
                 <div className="flex gap-2">
-                  <button onClick={toggleBookmark} className="text-slate-400 hover:text-primary transition-colors">
-                    <span className="material-symbols-outlined" style={{ fontVariationSettings: bookmarked.includes(currentIndex) ? "'FILL' 1" : "'FILL' 0" }}>
-                      {bookmarked.includes(currentIndex) ? 'bookmark' : 'bookmark_border'}
-                    </span>
+                  <button
+                    type="button"
+                    onClick={toggleBookmark}
+                    aria-label="Tandai"
+                    className={bookmarked.includes(currentIndex) ? 'text-gold-warm' : 'text-[#75857E] hover:text-primary'}
+                  >
+                    <Bookmark
+                      className="size-4"
+                      fill={bookmarked.includes(currentIndex) ? 'currentColor' : 'none'}
+                    />
                   </button>
-                  <button onClick={share} className="text-slate-400 hover:text-primary transition-colors">
-                    <span className="material-symbols-outlined">share</span>
+                  <button type="button" onClick={share} aria-label="Bagikan" className="text-[#75857E] hover:text-primary">
+                    <Share2 className="size-4" />
                   </button>
                 </div>
               </div>
-              <div className="text-5xl text-primary mb-3" style={{ fontFamily: 'serif' }}>{current.arabic}</div>
-              <h2 className="text-xl font-bold mb-1">{current.latin}</h2>
-              <p className="text-slate-500 dark:text-slate-400 text-base">{current.translation_id}</p>
-              {(current as any).tafsir && (
-                <p className="text-xs text-slate-400 mt-3 px-4 line-clamp-2">{(current as any).tafsir}</p>
-              )}
+              <div className="my-auto py-2">
+                <p className="font-arabic text-4xl sm:text-5xl text-emerald-deep dark:text-white mb-3 break-words">{current.arabic}</p>
+                <h3 className="font-display text-lg sm:text-xl font-bold">{current.latin}</h3>
+                <p className="text-[#4D5E57] dark:text-[#D1E4DC] text-sm mt-1">{current.translation_id}</p>
+                {(current as any).tafsir && (
+                  <p className="text-xs text-[#75857E] mt-2.5 px-2 sm:px-4 line-clamp-2">{(current as any).tafsir}</p>
+                )}
+              </div>
             </motion.div>
           </AnimatePresence>
         </div>
 
         {/* Navigation */}
-        <div className="flex gap-3 mb-8">
+        <div className="flex gap-3">
           <button
+            type="button"
             onClick={prev}
-            className="flex-1 py-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center gap-2 font-bold text-slate-700 dark:text-slate-200"
+            className="flex-1 py-3 rounded-[14px] bg-white dark:bg-card-dark border border-border-light dark:border-white/10 shadow-ns-soft flex items-center justify-center gap-1.5 font-display font-bold text-xs"
           >
-            <span className="material-symbols-outlined">chevron_left</span>
+            <ChevronLeft className="size-4" />
             Sebelumnya
           </button>
           <button
+            type="button"
             onClick={next}
-            className="flex-1 py-3 rounded-xl bg-primary text-white flex items-center justify-center gap-2 font-bold shadow-lg shadow-primary/20"
+            className="flex-1 py-3 rounded-[14px] bg-primary text-white shadow-ns-soft flex items-center justify-center gap-1.5 font-display font-bold text-xs"
           >
             Selanjutnya
-            <span className="material-symbols-outlined">chevron_right</span>
+            <ChevronRight className="size-4" />
           </button>
         </div>
 
-        {/* 99 Names Grid */}
+        {/* 2-Column 99 Names Grid Preview */}
         <section>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold">99 Nama Allah</h2>
-            <button onClick={() => setShowGrid(true)} className="text-primary text-sm font-bold flex items-center gap-1">
-              Lihat Semua <span className="material-symbols-outlined text-sm">sort</span>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-display text-[15.5px] font-bold">99 Nama Allah</h2>
+            <button
+              type="button"
+              onClick={() => setShowGrid(true)}
+              className="text-primary dark:text-primary-bright text-xs font-semibold"
+            >
+              Lihat Semua &gt;
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            {asmaulHusna.slice(0, 6).map((item) => (
-              <div
-                key={item.index}
-                onClick={() => jumpTo(parseInt(item.index) - 1)}
-                className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm hover:border-primary/30 transition-all group cursor-pointer"
-              >
-                <div className="flex justify-between items-start mb-3">
-                  <span className="text-[10px] font-bold text-slate-400 bg-slate-50 dark:bg-slate-900 px-2 py-0.5 rounded-full">{item.index}</span>
-                  <span className="material-symbols-outlined text-slate-300 group-hover:text-primary transition-colors text-lg">play_circle</span>
-                </div>
-                <div className="text-3xl text-primary text-center mb-2" style={{ fontFamily: 'serif' }}>{item.arabic}</div>
-                <div className="text-center">
-                  <p className="text-sm font-bold">{item.latin}</p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">{item.translation_id}</p>
-                </div>
-              </div>
-            ))}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {asmaulHusna.slice(0, 6).map((item, idx) => {
+              const isFav = bookmarked.includes(idx);
+              return (
+                <button
+                  type="button"
+                  key={item.index}
+                  onClick={() => jumpTo(idx)}
+                  className="bg-white dark:bg-card-dark p-4 rounded-[18px] border border-border-light dark:border-white/10 shadow-ns-card hover:border-primary/40 transition-all text-center"
+                >
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="text-[10px] font-bold text-primary bg-primary-soft dark:bg-primary/20 px-2 py-0.5 rounded-md">
+                      {item.index}
+                    </span>
+                    <Star
+                      className={`size-3.5 ${isFav ? 'text-gold-warm' : 'text-border-light dark:text-white/15'}`}
+                      fill={isFav ? 'currentColor' : 'none'}
+                    />
+                  </div>
+                  <p className="font-arabic text-2xl text-emerald-deep dark:text-white mb-1.5">{item.arabic}</p>
+                  <p className="font-display text-xs font-bold">{item.latin}</p>
+                  <p className="text-[10.5px] text-[#75857E] dark:text-[#8FB2A4] leading-tight mt-0.5 truncate">
+                    {item.translation_id}
+                  </p>
+                </button>
+              );
+            })}
           </div>
-          <button
-            onClick={() => setShowGrid(true)}
-            className="w-full mt-6 py-3 bg-primary/10 text-primary font-bold rounded-full hover:bg-primary/20 transition-all"
-          >
-            Muat Lebih Banyak
-          </button>
         </section>
       </main>
 
@@ -256,29 +299,37 @@ export function AsmaulHusnaPage() {
               initial={{ y: 100, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 100, opacity: 0 }}
-              className="bg-white dark:bg-slate-900 rounded-t-3xl p-6 w-full max-h-[80vh] overflow-y-auto"
+              className="bg-white dark:bg-card-dark rounded-t-3xl p-5 sm:p-6 w-full max-w-lg md:max-w-2xl max-h-[82dvh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-bold">Pilih Asmaul Husna</h3>
-                <button onClick={() => setShowGrid(false)} className="text-slate-400 hover:text-primary">
-                  <span className="material-symbols-outlined">close</span>
+                <h3 className="font-display text-base font-bold">Pilih Asmaul Husna (1–99)</h3>
+                <button
+                  type="button"
+                  onClick={() => setShowGrid(false)}
+                  className="size-8 rounded-full bg-surface-subtle dark:bg-white/10 flex items-center justify-center"
+                >
+                  <X className="size-4" />
                 </button>
               </div>
-              <div className="grid grid-cols-6 gap-2">
-                {asmaulHusna.map((item) => (
-                  <button
-                    key={item.index}
-                    onClick={() => jumpTo(parseInt(item.index) - 1)}
-                    className={`aspect-square rounded-xl flex items-center justify-center text-sm font-bold transition-all ${
-                      parseInt(item.index) - 1 === currentIndex
-                        ? 'bg-primary text-white shadow-lg'
-                        : 'bg-slate-100 dark:bg-slate-800 hover:bg-primary/20 text-slate-700 dark:text-slate-300'
-                    } ${bookmarked.includes(parseInt(item.index) - 1) ? 'ring-2 ring-primary/40' : ''}`}
-                  >
-                    {item.index}
-                  </button>
-                ))}
+              <div className="grid grid-cols-5 sm:grid-cols-7 md:grid-cols-9 gap-2">
+                {asmaulHusna.map((item) => {
+                  const idx = parseInt(item.index) - 1;
+                  return (
+                    <button
+                      key={item.index}
+                      type="button"
+                      onClick={() => jumpTo(idx)}
+                      className={`aspect-square rounded-xl flex items-center justify-center text-xs font-bold transition-all ${
+                        idx === currentIndex
+                          ? 'bg-primary text-white shadow-md'
+                          : 'bg-surface-subtle dark:bg-white/10 hover:bg-primary-soft text-[#0F1B17] dark:text-white'
+                      } ${bookmarked.includes(idx) ? 'ring-2 ring-gold' : ''}`}
+                    >
+                      {item.index}
+                    </button>
+                  );
+                })}
               </div>
             </motion.div>
           </motion.div>

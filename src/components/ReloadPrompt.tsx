@@ -23,33 +23,33 @@ function ReloadPrompt() {
 
   if (offlineReady) {
     return (
-        <div className="fixed bottom-4 right-4 z-50">
-            <Card className="p-4 shadow-lg bg-background border">
-                <div className="flex items-center gap-4">
-                    <div>
-                        <p className="font-semibold">Aplikasi Siap Digunakan Offline</p>
-                        <p className="text-sm text-muted-foreground">Konten telah disimpan untuk penggunaan tanpa internet.</p>
-                    </div>
-                    <Button onClick={() => close()} size="sm">Tutup</Button>
-                </div>
-            </Card>
+      <div className="fixed bottom-20 left-4 right-4 md:left-auto md:right-4 md:max-w-md z-40">
+        <Card className="p-4 shadow-ns-float bg-white dark:bg-card-dark border border-border-light dark:border-white/10 rounded-2xl">
+          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-semibold text-sm">Aplikasi Siap Digunakan Offline</p>
+              <p className="text-xs text-[#75857E] dark:text-[#8FB2A4]">Konten telah disimpan untuk penggunaan tanpa internet.</p>
+            </div>
+            <Button onClick={() => close()} size="sm" className="w-full sm:w-auto shrink-0 rounded-xl">Tutup</Button>
+          </div>
+        </Card>
       </div>
     )
   }
 
   if (needRefresh) {
     return (
-        <div className="fixed bottom-4 right-4 z-50">
-            <Card className="p-4 shadow-lg bg-background border">
-                <div className="flex items-center gap-4">
-                    <div>
-                        <p className="font-semibold">Pembaruan Tersedia</p>
-                        <p className="text-sm text-muted-foreground">Muat ulang untuk mendapatkan versi terbaru.</p>
-                    </div>
-                    <Button onClick={() => updateServiceWorker(true)} size="sm">Muat Ulang</Button>
-                </div>
-            </Card>
-        </div>
+      <div className="fixed bottom-20 left-4 right-4 md:left-auto md:right-4 md:max-w-md z-40">
+        <Card className="p-4 shadow-ns-float bg-white dark:bg-card-dark border border-border-light dark:border-white/10 rounded-2xl">
+          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-semibold text-sm">Pembaruan Tersedia</p>
+              <p className="text-xs text-[#75857E] dark:text-[#8FB2A4]">Muat ulang untuk mendapatkan versi terbaru.</p>
+            </div>
+            <Button onClick={() => updateServiceWorker(true)} size="sm" className="w-full sm:w-auto shrink-0 rounded-xl bg-gold hover:bg-gold-bright text-emerald-deep font-bold">Muat Ulang</Button>
+          </div>
+        </Card>
+      </div>
     )
   }
 

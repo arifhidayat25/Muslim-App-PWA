@@ -1,281 +1,426 @@
 import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Bell,
+  BookOpen,
+  ChevronRight,
+  CloudSun,
+  Compass,
+  Fingerprint,
+  LayoutGrid,
+  MapPin,
+  Moon,
+  Sun,
+  Sunrise,
+} from 'lucide-react';
 import { useStore } from '../lib/store';
 import { usePrayerTimes } from '../hooks/usePrayerTimes';
 import { useHijriDate } from '../hooks/useHijriDate';
+import { Switch } from '../components/ui/switch';
+import { calculateProgress } from '../lib/khatam-calculator';
 
-const featuredActions = [
-  { label: "Al-Qur'an", icon: 'menu_book', path: '/quran', sub: '114 Surah' },
-  { label: 'Kiblat', icon: 'explore', path: '/qibla', sub: 'Arah Makkah' },
-  { label: 'Dzikir', icon: 'fingerprint', path: '/dhikr', sub: 'Hitung Tasbih' },
-  { label: 'Panduan Sholat', icon: 'featured_play_list', path: '/sholat', sub: 'Tata Cara' },
+const quickActions = [
+  {
+    label: "Al-Qur'an",
+    path: '/quran',
+    icon: BookOpen,
+    bg: 'bg-primary-soft dark:bg-primary/15',
+    color: 'text-primary dark:text-primary-bright',
+  },
+  {
+    label: 'Tasbih',
+    path: '/dhikr',
+    icon: Fingerprint,
+    bg: 'bg-[#E6F4F2] dark:bg-teal-900/30',
+    color: 'text-[#0C7D71] dark:text-teal-300',
+  },
+  {
+    label: 'Kiblat',
+    path: '/qibla',
+    icon: Compass,
+    bg: 'bg-gold-soft dark:bg-amber-900/30',
+    color: 'text-gold-deep dark:text-gold',
+  },
+  {
+    label: 'Doa',
+    path: '/doa',
+    icon: Sunrise,
+    bg: 'bg-amber-soft dark:bg-orange-900/30',
+    color: 'text-amber-streak dark:text-amber-300',
+  },
 ];
 
-const PRAYER_NAMES = ['Subuh', 'Dzuhur', 'Ashar', 'Maghrib', 'Isya'];
-const PRAYER_ICONS = ['wb_twilight', 'light_mode', 'wb_sunny', 'wb_twilight', 'dark_mode'];
-const PRAYER_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
+const PRAYER_META = [
+  { key: 'fajr', name: 'Subuh', icon: Sunrise },
+  { key: 'dhuhr', name: 'Dzuhur', icon: Sun },
+  { key: 'asr', name: 'Ashar', icon: CloudSun },
+  { key: 'maghrib', name: 'Maghrib', icon: Moon },
+  { key: 'isha', name: 'Isya', icon: Moon },
+] as const;
 
 export function Dashboard() {
   const user = useStore((state) => state.user);
   const location = useStore((state) => state.location);
   const readSessions = useStore((state) => state.readSessions);
-  const dhikrHistory = useStore((state) => state.dhikrHistory);
-  const [greeting, setGreeting] = useState('');
-  const [nextPrayer, setNextPrayer] = useState({ name: 'Memuat...', time: '--:--' });
-  const [nextPrayerIndex, setNextPrayerIndex] = useState(-1);
-  const [currentTime, setCurrentTime] = useState(new Date());
+  const lastReadSurah = useStore((state) => state.lastReadSurah);
+  const khatamTarget = useStore((state) => state.khatamTarget);
+  const notificationsEnabled = useStore((state) => state.notificationsEnabled);
+
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+  const [prayerAlarms, setPrayerAlarms] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem('nursalam-prayer-alarms');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return { fajr: true, dhuhr: true, asr: false, maghrib: true, isha: true };
+  });
 
   const { prayerTimes, loading: prayerLoading, error: prayerError } = usePrayerTimes(location);
   const { hijriDate, loading: hijriLoading } = useHijriDate();
 
   useEffect(() => {
-    const hour = new Date().getHours();
-    if (hour < 11) setGreeting('Selamat Pagi');
-    else if (hour < 15) setGreeting('Selamat Siang');
-    else if (hour < 18) setGreeting('Selamat Sore');
-    else setGreeting('Selamat Malam');
-  }, []);
-
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    const timer = setInterval(() => setCurrentTime(new Date()), 30000);
     return () => clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    if (!prayerTimes) return;
-    const now = new Date();
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
-    const prayers = PRAYER_KEYS.map((key, i) => ({
-      name: PRAYER_NAMES[i],
-      time: prayerTimes[key],
-      index: i,
+  const toggleAlarm = (key: string) => {
+    setPrayerAlarms((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        localStorage.setItem('nursalam-prayer-alarms', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const { nextPrayer, nextPrayerIndex, countdownText, countdownRatio } = useMemo(() => {
+    if (!prayerTimes) {
+      return {
+        nextPrayer: { name: 'Memuat...', time: '--:--' },
+        nextPrayerIndex: -1,
+        countdownText: '--',
+        countdownRatio: 0.72,
+      };
+    }
+
+    const nowMinutes = currentTime.getHours() * 60 + currentTime.getMinutes();
+    const list = PRAYER_META.map((p, idx) => ({
+      name: p.name,
+      time: prayerTimes[p.key],
+      idx,
     }));
 
-    for (const prayer of prayers) {
-      try {
-        if (!prayer.time || typeof prayer.time !== 'string') continue;
-        const [h, m] = prayer.time.split(':').map(Number);
-        if (isNaN(h) || isNaN(m)) continue;
-        if (h * 60 + m > currentMinutes) {
-          setNextPrayer({ name: prayer.name, time: prayer.time });
-          setNextPrayerIndex(prayer.index);
-          return;
+    let found = list[0];
+    let prevMinutes = 0;
+    let targetMinutes = 0;
+    let isTomorrow = true;
+
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      if (!item.time || typeof item.time !== 'string') continue;
+      const [h, m] = item.time.split(':').map(Number);
+      if (isNaN(h) || isNaN(m)) continue;
+      const mins = h * 60 + m;
+      if (mins > nowMinutes) {
+        found = item;
+        targetMinutes = mins;
+        isTomorrow = false;
+        if (i > 0 && list[i - 1].time) {
+          const [ph, pm] = list[i - 1].time.split(':').map(Number);
+          if (!isNaN(ph) && !isNaN(pm)) prevMinutes = ph * 60 + pm;
         }
-      } catch {}
+        break;
+      }
     }
-    setNextPrayer({ name: prayers[0].name, time: prayers[0].time });
-    setNextPrayerIndex(0);
-  }, [currentTime, prayerTimes]);
 
-  const formatTime = (date: Date) =>
-    date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    if (isTomorrow && found.time) {
+      const [h, m] = found.time.split(':').map(Number);
+      targetMinutes = (isNaN(h) || isNaN(m) ? 270 : h * 60 + m) + 24 * 60;
+      const last = list[list.length - 1];
+      if (last.time) {
+        const [lh, lm] = last.time.split(':').map(Number);
+        prevMinutes = isNaN(lh) || isNaN(lm) ? 19 * 60 : lh * 60 + lm;
+      }
+    }
 
-  const prayerTimesArray = PRAYER_KEYS.map((key, i) => ({
-    name: PRAYER_NAMES[i],
-    icon: PRAYER_ICONS[i],
-    time: prayerTimes?.[key] || '--:--',
-    isActive: i === nextPrayerIndex,
-  }));
+    const diff = Math.max(0, targetMinutes - nowMinutes);
+    const hrs = Math.floor(diff / 60);
+    const mins = diff % 60;
+    const label = hrs > 0 ? `${hrs}j ${mins}m` : `${mins}m`;
+    const span = Math.max(60, targetMinutes - prevMinutes);
+    const ratio = Math.min(0.95, Math.max(0.12, 1 - diff / span));
 
-  // Calculate Last Read
-  const lastSession = readSessions.length > 0 
-    ? readSessions[readSessions.length - 1] 
-    : { surahName: 'Al-Fatihah', totalAyahs: 7, current: 0 };
-    
-  // Calculate Dzikir Target (using Subhanallah as default target 100)
-  const todayDate = new Date().toISOString().split('T')[0];
-  const todayDzikr = dhikrHistory.find(h => h.date === todayDate);
-  const subhanallahCount = todayDzikr?.counts['Subhanallah'] || 0;
-  const dzikirTarget = 100;
-  const dzikirProgress = Math.min(100, (subhanallahCount / dzikirTarget) * 100);
+    return {
+      nextPrayer: { name: found.name, time: found.time || '--:--' },
+      nextPrayerIndex: found.idx,
+      countdownText: label,
+      countdownRatio: ratio,
+    };
+  }, [prayerTimes, currentTime]);
+
+  const lastSession =
+    readSessions.length > 0
+      ? readSessions[readSessions.length - 1]
+      : { surahNumber: lastReadSurah || 1, surahName: 'Al-Fatihah', totalAyahs: 7 };
+
+  const khatamPct = khatamTarget ? calculateProgress(khatamTarget.completedAyahs) : 40;
+  const ringCircumference = 2 * Math.PI * 30;
 
   return (
-    <div className="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen flex flex-col pb-24 font-display">
-      {/* Header */}
-      <header className="bg-white dark:bg-slate-900 px-6 pt-8 pb-4 sticky top-0 z-20 shadow-sm">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-3">
-            <div className="size-12 rounded-full bg-primary/20 flex items-center justify-center overflow-hidden border-2 border-primary/10">
-              <span className="material-symbols-outlined text-primary text-2xl">person</span>
+    <div className="min-h-screen bg-background-light dark:bg-background-dark text-[#0F1B17] dark:text-[#F0F5F2] pb-28">
+      {/* Top Brand Bar */}
+      <header className="px-4 sm:px-6 pt-6 pb-3 max-w-lg md:max-w-2xl lg:max-w-4xl mx-auto">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="size-8 rounded-xl bg-emerald-deep dark:bg-primary/20 flex items-center justify-center text-gold">
+              <span className="material-symbols-outlined text-[19px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+                mosque
+              </span>
             </div>
-            <div>
-              <h1 className="text-lg font-bold leading-tight">
-                {greeting}, {user.name}
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                {hijriLoading ? 'Memuat...' : hijriDate} • {location.city}
-              </p>
-            </div>
+            <span className="font-display font-bold text-[19px] tracking-tight text-emerald-deep dark:text-white">
+              NurSalam
+            </span>
           </div>
+
+          <Link
+            to="/prayer"
+            aria-label="Pengingat Adzan"
+            className="relative size-10 rounded-[13px] bg-white dark:bg-card-dark border border-border-light dark:border-white/10 shadow-ns-soft flex items-center justify-center text-[#0F1B17] dark:text-white hover:bg-surface-subtle transition-colors"
+          >
+            <Bell className="size-[19px]" strokeWidth={2} />
+            {notificationsEnabled && (
+              <span className="absolute top-2.5 right-2.5 size-1.5 rounded-full bg-[#D14343]" />
+            )}
+          </Link>
+        </div>
+
+        {/* User Greeting Row */}
+        <div className="flex items-center gap-3 mt-4">
           <Link
             to="/menu"
-            className="size-10 rounded-full bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300"
+            className="size-11 rounded-full bg-primary-soft dark:bg-primary/20 border-2 border-white dark:border-white/15 shadow-ns-soft flex items-center justify-center text-primary dark:text-primary-bright shrink-0 font-display font-bold text-base"
           >
-            <span className="material-symbols-outlined">settings</span>
+            {(user.name || 'M').charAt(0).toUpperCase()}
           </Link>
+          <div className="min-w-0">
+            <h1 className="font-display font-bold text-[15px] leading-snug truncate">
+              Assalamu Alaikum, {user.name}
+            </h1>
+            <p className="flex items-center gap-1 text-[11px] font-medium text-[#75857E] dark:text-[#8FB2A4] truncate mt-0.5">
+              <MapPin className="size-3 text-primary dark:text-primary-bright shrink-0" />
+              <span className="truncate">
+                {location.city} · {hijriLoading ? 'Memuat kalender...' : hijriDate}
+              </span>
+            </p>
+          </div>
         </div>
       </header>
 
-      <main className="flex-1 px-4 pb-4 space-y-6 mt-4">
-        {/* Prayer Times Card */}
-        <section>
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-5 shadow-sm border border-slate-100 dark:border-slate-800">
-            <div className="flex justify-between items-start mb-6">
-              <div>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Sholat Berikutnya: {nextPrayer.name}</p>
-                <h2 className="text-2xl font-extrabold text-primary tracking-tight">
-                  {nextPrayer.time}
-                </h2>
-              </div>
-              <div className="text-right">
-                <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full bg-primary/10 text-primary uppercase tracking-wider">
-                  <span className="material-symbols-outlined" style={{ fontSize: 14 }}>location_on</span>
-                  {location.city}
-                </span>
-                {prayerError && (
-                  <p className="text-xs text-amber-500 mt-1">Data offline</p>
-                )}
-              </div>
-            </div>
+      <main className="px-4 sm:px-6 max-w-lg md:max-w-2xl lg:max-w-4xl mx-auto space-y-5 mt-1">
+        {/* Signature Next Prayer Hero Card */}
+        <motion.section
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-grad-next-prayer rounded-[22px] p-4 sm:p-5 border border-primary-tint dark:border-white/10 shadow-ns-card flex items-center justify-between gap-3 sm:gap-4"
+        >
+          <div className="min-w-0">
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/80 dark:bg-white/10 text-emerald-deep dark:text-primary-bright text-[10px] font-bold tracking-wide">
+              Sholat Berikutnya
+            </span>
+            <h2 className="font-display font-bold text-lg sm:text-[22px] leading-tight text-emerald-deep dark:text-white mt-2">
+              {prayerLoading ? 'Memuat...' : `Sholat ${nextPrayer.name}`}
+            </h2>
+            <p className="text-xs font-medium text-emerald-dark dark:text-[#D1E4DC] mt-1">
+              Adzan pukul {nextPrayer.time} WIB
+              {prayerError && <span className="ml-1.5 text-amber-streak">(Offline)</span>}
+            </p>
+          </div>
 
-            {/* Prayer Times Row */}
-            <div className="grid grid-cols-5 gap-2">
-              {prayerLoading
-                ? PRAYER_NAMES.map((name) => (
-                    <div key={name} className="flex flex-col items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800/50 animate-pulse">
-                      <div className="h-3 w-8 bg-slate-200 dark:bg-slate-700 rounded" />
-                      <div className="h-5 w-5 bg-slate-200 dark:bg-slate-700 rounded" />
-                      <div className="h-3 w-10 bg-slate-200 dark:bg-slate-700 rounded" />
+          {/* Countdown Ring */}
+          <div className="relative size-[78px] shrink-0 flex items-center justify-center">
+            <svg className="size-full -rotate-90" viewBox="0 0 72 72">
+              <defs>
+                <linearGradient id="nsRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#0F8A54" />
+                  <stop offset="55%" stopColor="#32B872" />
+                  <stop offset="100%" stopColor="#F6C424" />
+                </linearGradient>
+              </defs>
+              <circle
+                cx="36"
+                cy="36"
+                r="30"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="7"
+                className="text-emerald-dark/10 dark:text-white/15"
+              />
+              <circle
+                cx="36"
+                cy="36"
+                r="30"
+                fill="none"
+                stroke="url(#nsRingGrad)"
+                strokeWidth="7"
+                strokeLinecap="round"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringCircumference * (1 - countdownRatio)}
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span className="font-display font-bold text-xs leading-none text-emerald-deep dark:text-white">
+                {countdownText}
+              </span>
+              <span className="text-[9.5px] font-medium text-[#4D5E57] dark:text-[#D1E4DC] mt-0.5">
+                lagi
+              </span>
+            </div>
+          </div>
+        </motion.section>
+
+        {/* 4 Balanced Quick Action Tiles */}
+        <section>
+          <div className="grid grid-cols-4 gap-2 sm:gap-3">
+            {quickActions.map((item, i) => {
+              const Icon = item.icon;
+              return (
+                <motion.div
+                  key={item.path}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.04 }}
+                >
+                  <Link
+                    to={item.path}
+                    className="flex flex-col items-center justify-center py-2.5 sm:py-3 px-1 sm:px-2 rounded-[18px] bg-white dark:bg-card-dark border border-border-light dark:border-white/10 shadow-ns-soft hover:border-primary/40 active:scale-95 transition-all"
+                  >
+                    <div className={`size-9 sm:size-10 rounded-[13px] flex items-center justify-center ${item.bg} ${item.color}`}>
+                      <Icon className="size-4 sm:size-5" strokeWidth={2} />
                     </div>
-                  ))
-                : prayerTimesArray.map((prayer) => (
+                    <span className="mt-2 text-[10.5px] sm:text-xs font-semibold text-[#0F1B17] dark:text-[#F0F5F2] truncate max-w-full">
+                      {item.label}
+                    </span>
+                  </Link>
+                </motion.div>
+              );
+            })}
+          </div>
+        </section>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+        {/* Pengingat Sholat Card */}
+        <section>
+          <div className="flex items-center justify-between mb-2.5 px-0.5">
+            <h3 className="font-display font-bold text-[15.5px] text-[#0F1B17] dark:text-white">
+              Pengingat Sholat
+            </h3>
+            <Link
+              to="/prayer"
+              className="text-xs font-semibold text-primary dark:text-primary-bright hover:underline flex items-center gap-0.5"
+            >
+              Lihat Semua <ChevronRight className="size-3.5" />
+            </Link>
+          </div>
+
+          <div className="bg-white dark:bg-card-dark rounded-[20px] border border-border-light dark:border-white/10 shadow-ns-card divide-y divide-[#ECF1EE] dark:divide-white/5 overflow-hidden">
+            {PRAYER_META.slice(0, 4).map((p, idx) => {
+              const Icon = p.icon;
+              const isOn = !!prayerAlarms[p.key];
+              const isNext = idx === nextPrayerIndex;
+              const timeVal = prayerTimes?.[p.key] || '--:--';
+
+              return (
+                <div
+                  key={p.key}
+                  className={`flex items-center justify-between px-4 py-3 transition-colors ${
+                    isNext ? 'bg-primary-soft/50 dark:bg-primary/10' : ''
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
                     <div
-                      key={prayer.name}
-                      className={`flex flex-col items-center gap-2 p-2 rounded-lg ${
-                        prayer.isActive
-                          ? 'bg-primary ring-4 ring-primary/10 shadow-lg shadow-primary/20'
-                          : 'bg-slate-50 dark:bg-slate-800/50'
+                      className={`size-9 rounded-[11px] flex items-center justify-center shrink-0 ${
+                        isOn
+                          ? 'bg-primary-soft dark:bg-primary/20 text-primary dark:text-primary-bright'
+                          : 'bg-surface-subtle dark:bg-white/5 text-[#75857E]'
                       }`}
                     >
-                      <p className={`text-[9px] font-bold uppercase ${prayer.isActive ? 'text-white' : 'text-slate-400'}`}>
-                        {prayer.name}
-                      </p>
-                      <span
-                        className={`material-symbols-outlined text-lg ${prayer.isActive ? 'text-white' : 'text-slate-400'}`}
-                        style={{ fontVariationSettings: prayer.isActive ? "'FILL' 1" : "'FILL' 0" }}
-                      >
-                        {prayer.icon}
-                      </span>
-                      <p className={`text-xs font-bold ${prayer.isActive ? 'text-white' : ''}`}>{prayer.time}</p>
+                      <Icon className="size-[18px]" strokeWidth={2} />
                     </div>
-                  ))}
-            </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-[#0F1B17] dark:text-white">
+                          {p.name}
+                        </span>
+                        {isNext && (
+                          <span className="px-2 py-0.5 rounded-full bg-primary text-white text-[9px] font-bold">
+                            Berikutnya
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-[#75857E] dark:text-[#8FB2A4]">
+                        {prayerLoading ? 'Memuat...' : `${timeVal} WIB`}
+                      </p>
+                    </div>
+                  </div>
+
+                  <Switch
+                    checked={isOn}
+                    onCheckedChange={() => toggleAlarm(p.key)}
+                    aria-label={`Alarm ${p.name}`}
+                  />
+                </div>
+              );
+            })}
           </div>
         </section>
 
-        {/* Daily Verse Section */}
+        {/* Lanjutkan Khatam / Terakhir Dibaca Hero Card */}
         <section>
-          <div className="relative overflow-hidden bg-primary rounded-xl p-6 text-white shadow-xl shadow-primary/20">
-            <div className="absolute -top-10 -right-10 opacity-20 pointer-events-none">
-              <span className="material-symbols-outlined" style={{ fontSize: 160 }}>auto_stories</span>
+          <Link
+            to={`/quran/${'surahNumber' in lastSession && lastSession.surahNumber ? lastSession.surahNumber : lastReadSurah || 1}`}
+            className="bg-grad-emerald-hero rounded-[20px] p-4 shadow-ns-card flex items-center justify-between gap-3.5 text-white active:scale-[0.99] transition-transform"
+          >
+            <div className="size-11 rounded-[13px] bg-white/10 border border-white/10 flex items-center justify-center shrink-0 text-gold">
+              <BookOpen className="size-5" strokeWidth={2} />
             </div>
-            <div className="relative z-10">
-              <span className="text-[10px] font-bold uppercase bg-white/20 px-2 py-1 rounded mb-4 inline-block tracking-widest">
-                Ayat Hari Ini
-              </span>
-              <p className="text-2xl text-right mb-4 font-serif leading-relaxed" dir="rtl">
-                إِنَّ مَعَ الْعُسْرِ يُسْرًا
-              </p>
-              <p className="text-sm font-medium leading-relaxed opacity-90 mb-3 italic">
-                "Sesungguhnya sesudah kesulitan itu ada kemudahan."
-              </p>
-              <p className="text-xs font-bold opacity-75">— QS. Al-Insyirah: 6</p>
-            </div>
-          </div>
-        </section>
 
-        {/* Featured Actions 2x2 Grid */}
-        <section>
-          <h3 className="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest px-1 mb-3">
-            Fitur Utama
-          </h3>
-          <div className="grid grid-cols-2 gap-3">
-            {featuredActions.map((action, i) => (
-              <motion.div key={action.path} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.06 }}>
-                <Link to={action.path} className="group flex flex-col gap-3 bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-100 dark:border-slate-800 shadow-sm active:scale-95 transition-all">
-                  <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                    <span className="material-symbols-outlined text-primary text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>{action.icon}</span>
-                  </div>
-                  <div>
-                    <p className="font-bold text-sm text-slate-800 dark:text-slate-100 group-hover:text-primary transition-colors leading-tight">{action.label}</p>
-                    <p className="text-xs text-slate-400 dark:text-slate-500 font-medium mt-0.5">{action.sub}</p>
-                  </div>
-                  <div className="flex items-center gap-1 text-primary">
-                    <span className="text-xs font-semibold">Buka</span>
-                    <span className="material-symbols-outlined text-sm">chevron_right</span>
-                  </div>
-                </Link>
-              </motion.div>
-            ))}
-          </div>
-          {/* Lihat Semua Fitur */}
+            <div className="flex-1 min-w-0">
+              <p className="font-display font-bold text-[13.5px] leading-snug truncate">
+                {khatamTarget?.isActive
+                  ? `Lanjutkan Khatam · ${khatamPct}%`
+                  : `Lanjutkan Bacaan · ${lastSession.surahName}`}
+              </p>
+              <p className="text-[11px] text-[#D1E4DC] truncate mt-0.5">
+                {khatamTarget?.isActive
+                  ? `QS. ${lastSession.surahName} · ${khatamTarget.completedAyahs} dari 6.236 ayat`
+                  : `${lastSession.surahName} · ${lastSession.totalAyahs} Ayat`}
+              </p>
+              <div className="w-full h-1.5 bg-white/20 rounded-full overflow-hidden mt-2">
+                <div
+                  className="h-full bg-gold rounded-full transition-all duration-700"
+                  style={{ width: `${Math.max(12, khatamPct)}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="size-9 rounded-[11px] bg-gold text-emerald-deep flex items-center justify-center shrink-0 shadow-sm">
+              <ChevronRight className="size-5" strokeWidth={2.5} />
+            </div>
+          </Link>
+
           <Link
             to="/semua-fitur"
-            className="mt-3 flex items-center justify-between w-full bg-white dark:bg-slate-900 border border-primary/20 rounded-2xl px-5 py-3.5 text-primary font-bold text-sm shadow-sm active:scale-[0.98] transition-all group"
+            className="mt-3 flex items-center justify-between gap-2 px-4 py-3 rounded-[16px] bg-white dark:bg-card-dark border border-border-light dark:border-white/10 shadow-ns-soft text-xs font-semibold text-primary dark:text-primary-bright hover:bg-primary-soft/40 transition-colors"
           >
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>apps</span>
-              <span>Lihat Semua Fitur</span>
-            </div>
-            <span className="material-symbols-outlined text-lg group-active:translate-x-1 transition-transform">arrow_forward</span>
+            <span className="flex items-center gap-2 min-w-0">
+              <LayoutGrid className="size-4 shrink-0" />
+              <span className="truncate">Jelajahi Semua Fitur Ibadah (15+ Layanan)</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0" />
           </Link>
         </section>
-
-        {/* Target & Last Read Cards */}
-        <section>
-          <div className="grid grid-cols-2 gap-3">
-            {/* Last Read Card */}
-            <Link to="/quran" className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col justify-between group active:scale-95 transition-all">
-              <div>
-                <div className="flex items-center gap-1.5 mb-3">
-                  <span className="material-symbols-outlined text-primary text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>menu_book</span>
-                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Terakhir Dibaca</span>
-                </div>
-                <p className="font-bold text-slate-800 dark:text-slate-100 mb-1 group-hover:text-primary transition-colors">{lastSession.surahName}</p>
-                <p className="text-xs text-slate-400 dark:text-slate-500 font-medium mb-3">
-                  Verse {('current' in lastSession ? lastSession.current : 1)} of {lastSession.totalAyahs}
-                </p>
-              </div>
-              <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                <div 
-                  className="h-full bg-primary rounded-full transition-all duration-1000 ease-out" 
-                  style={{ width: `${Math.max(5, (('current' in lastSession ? (lastSession.current as number) : 1) / lastSession.totalAyahs) * 100)}%` }} 
-                />
-              </div>
-            </Link>
-
-            {/* Dzikir Target Card */}
-            <Link to="/dhikr" className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col justify-between group active:scale-95 transition-all">
-              <div>
-                <div className="flex items-center gap-1.5 mb-3">
-                  <span className="material-symbols-outlined text-primary text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>fingerprint</span>
-                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Dzikir Target</span>
-                </div>
-                <p className="font-bold text-slate-800 dark:text-slate-100 mb-1 group-hover:text-primary transition-colors">{subhanallahCount} / {dzikirTarget}</p>
-                <p className="text-xs text-slate-400 dark:text-slate-500 font-medium mb-3">SubhanAllah</p>
-              </div>
-              <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                <div 
-                  className="h-full bg-primary rounded-full transition-all duration-1000 ease-out" 
-                  style={{ width: `${dzikirProgress}%` }} 
-                />
-              </div>
-            </Link>
-          </div>
-        </section>
-
-
+        </div>
       </main>
     </div>
   );

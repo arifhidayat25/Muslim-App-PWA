@@ -8,12 +8,29 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // New design system colors
-        'primary': '#00bdd6',
-        'background-light': '#f5f8f8',
-        'background-dark': '#0f2123',
+        // NurSalam Refined Emerald & Gold Design System
+        'primary': '#0F8A54',
+        'primary-bright': '#16A865',
+        'primary-soft': '#EAF6F0',
+        'primary-tint': '#D4EDE0',
+        'emerald-deep': '#05261E',
+        'emerald-dark': '#093B2E',
+        'emerald-mid': '#0E5240',
+        'gold': '#F6C424',
+        'gold-bright': '#FFD54F',
+        'gold-warm': '#D9A41E',
+        'gold-soft': '#FFF7DF',
+        'gold-deep': '#7A5400',
+        'amber-streak': '#D97719',
+        'amber-soft': '#FFF0DC',
+        'background-light': '#F5F7F5',
+        'background-dark': '#061D17',
+        'card-dark': '#0C2A22',
+        'surface-subtle': '#F8FAF9',
+        'border-light': '#E2E8E4',
+        'border-soft': '#EBF0EC',
 
-        // Legacy colors (kept for compatibility)
+        // Legacy colors (kept for compatibility during migration)
         'sand-50': '#fefdfb',
         'sand-100': '#f5f1ed',
         'sand-300': '#c9b8a0',
@@ -24,8 +41,14 @@ const config: Config = {
         'dark-secondary': '#2a2a28',
       },
       fontFamily: {
-        'display': ['Manrope', 'sans-serif'],
-        'sans': ['Manrope', 'sans-serif'],
+        'display': ['Poppins', 'Inter', 'sans-serif'],
+        'sans': ['Inter', 'system-ui', 'sans-serif'],
+        'arabic': ['Noto Sans Arabic', 'serif'],
+      },
+      boxShadow: {
+        'ns-card': '0 4px 16px rgba(6, 43, 34, 0.04)',
+        'ns-soft': '0 2px 8px rgba(6, 43, 34, 0.03)',
+        'ns-float': '0 8px 22px -2px rgba(6, 43, 34, 0.12)',
       },
       spacing: {
         'gap-4': '1rem',

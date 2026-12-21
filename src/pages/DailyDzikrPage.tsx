@@ -1,14 +1,14 @@
 import { motion } from 'motion/react';
-import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
+import { Check, Moon, Plus, Sun, Trash2, Trophy } from 'lucide-react';
 import { getDzikrByTime, getCurrentDzikrTime } from '../lib/dzikr-sunnah';
 import type { DzikrItem } from '../lib/dzikr-sunnah';
 import { useStore } from '../lib/store';
 import { toast } from 'sonner';
 import { AddDzikrDialog } from '../components/dzikr/AddDzikrDialog';
+import { PageHeader } from '../components/ui/PageHeader';
 
 export function DailyDzikrPage() {
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'sunnah' | 'custom'>('sunnah');
   const [selectedTime, setSelectedTime] = useState<'morning' | 'evening'>(getCurrentDzikrTime());
   const [sunnahList, setSunnahList] = useState<DzikrItem[]>([]);
@@ -28,7 +28,13 @@ export function DailyDzikrPage() {
 
   const toggleDzikr = (id: string, count: number) => {
     const next = new Set(completedDzikr);
-    if (next.has(id)) { next.delete(id); } else { next.add(id); updateDhikrCount(id, count); toast.success(`✓ ${count}x dzikr selesai!`); }
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+      updateDhikrCount(id, count);
+      toast.success(`✓ ${count}x dzikr selesai!`);
+    }
     setCompletedDzikr(next);
     const today = new Date().toISOString().split('T')[0];
     const key = activeTab === 'sunnah' ? `dzikr-${selectedTime}-${today}` : `dzikr-custom-${today}`;
@@ -37,7 +43,10 @@ export function DailyDzikrPage() {
 
   const handleDelete = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    if (confirm('Hapus dzikir ini?')) { removeCustomDzikr(id); toast.success('Dzikir dihapus'); }
+    if (confirm('Hapus dzikir ini?')) {
+      removeCustomDzikr(id);
+      toast.success('Dzikir dihapus');
+    }
   };
 
   const currentList = activeTab === 'sunnah' ? sunnahList : customDzikrs;
@@ -45,37 +54,51 @@ export function DailyDzikrPage() {
   const isComplete = currentList.length > 0 && completedDzikr.size === currentList.length;
 
   return (
-    <div className="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen pb-24 font-display">
-      <header className="sticky top-0 z-30 bg-white/80 dark:bg-background-dark/80 backdrop-blur-md px-4 py-3 border-b border-primary/10 flex items-center justify-between">
-        <button onClick={() => navigate(-1)} className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-primary/10">
-          <span className="material-symbols-outlined">arrow_back</span>
-        </button>
-        <h1 className="text-lg font-bold">Dzikir Harian</h1>
-        <div className="w-10" />
-      </header>
+    <div className="bg-background-light dark:bg-background-dark text-[#0F1B17] dark:text-[#F0F5F2] min-h-screen pb-28">
+      <PageHeader title="Dzikir Harian" subtitle="Sunnah Pagi & Petang serta Wirid Pribadi" />
 
-      {/* Tab switcher */}
-      <div className="flex gap-2 mx-4 mt-4 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
-        {([['sunnah', 'Sunnah (Pagi/Petang)'], ['custom', 'Custom Dzikir']] as const).map(([val, label]) => (
-          <button key={val} onClick={() => setActiveTab(val)}
-            className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${activeTab === val ? 'bg-white dark:bg-slate-900 text-primary shadow-sm' : 'text-slate-500'}`}
-          >{label}</button>
-        ))}
-      </div>
+      <main className="px-4 sm:px-6 max-w-lg md:max-w-2xl lg:max-w-4xl mx-auto space-y-4 mt-1">
+        {/* Tab switcher */}
+        <div className="flex gap-1.5 p-1 bg-white dark:bg-card-dark rounded-2xl border border-border-light dark:border-white/10 shadow-ns-soft">
+          {([
+            ['sunnah', 'Sunnah (Pagi/Petang)'],
+            ['custom', 'Custom Dzikir'],
+          ] as const).map(([val, label]) => (
+            <button
+              key={val}
+              type="button"
+              onClick={() => setActiveTab(val)}
+              className={`flex-1 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-display font-bold leading-tight flex items-center justify-center text-center transition-all ${
+                activeTab === val
+                  ? 'bg-primary text-white shadow-sm'
+                  : 'text-[#75857E] dark:text-[#8FB2A4]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
-      <main className="px-4 py-4 space-y-4">
         {/* Time selector for sunnah */}
         {activeTab === 'sunnah' && (
-          <div className="flex gap-3">
-            {([['morning', 'wb_sunny', 'Pagi'], ['evening', 'nightlight', 'Sore']] as const).map(([val, icon, label]) => (
-              <button key={val} onClick={() => setSelectedTime(val)}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm transition-all ${
+          <div className="flex gap-2.5">
+            {([
+              ['morning', Sun, 'Dzikir Pagi'],
+              ['evening', Moon, 'Dzikir Petang'],
+            ] as const).map(([val, Icon, label]) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() => setSelectedTime(val)}
+                className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-[14px] font-display font-bold text-xs transition-all border ${
                   selectedTime === val
-                    ? val === 'morning' ? 'bg-amber-400 text-white shadow-md' : 'bg-primary text-white shadow-md shadow-primary/20'
-                    : 'bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 text-slate-600'
+                    ? val === 'morning'
+                      ? 'bg-gold border-gold text-emerald-deep shadow-ns-soft'
+                      : 'bg-primary border-primary text-white shadow-ns-soft'
+                    : 'bg-white dark:bg-card-dark border-border-light dark:border-white/10 text-[#4D5E57] dark:text-[#D1E4DC]'
                 }`}
               >
-                <span className="material-symbols-outlined text-sm">{icon}</span>
+                <Icon className="size-4" />
                 {label}
               </button>
             ))}
@@ -84,100 +107,191 @@ export function DailyDzikrPage() {
 
         {/* Custom add button */}
         {activeTab === 'custom' && (
-          <div className="flex justify-end">
+          <div className="flex justify-stretch sm:justify-end">
             <AddDzikrDialog />
           </div>
         )}
 
         {/* Progress Card */}
         {currentList.length > 0 && (
-          <div className={`rounded-2xl p-5 border ${isComplete ? 'bg-amber-50 dark:bg-amber-900/10 border-amber-200 dark:border-amber-800' : 'bg-primary/5 border-primary/20'}`}>
-            <div className="flex items-center justify-between mb-3">
+          <div
+            className={`rounded-[20px] p-4 border shadow-ns-soft ${
+              isComplete
+                ? 'bg-gold-soft dark:bg-amber-900/20 border-gold-warm/40'
+                : 'bg-primary-soft/60 dark:bg-primary/15 border-primary-tint dark:border-primary/30'
+            }`}
+          >
+            <div className="flex items-center justify-between mb-2.5">
               <div>
-                <p className={`font-bold ${isComplete ? 'text-amber-700 dark:text-amber-300' : 'text-primary'}`}>Progress Hari Ini</p>
-                <p className="text-xs text-slate-500">{completedDzikr.size} dari {currentList.length} dzikir</p>
+                <p
+                  className={`font-display font-bold text-sm ${
+                    isComplete ? 'text-gold-deep dark:text-gold' : 'text-emerald-deep dark:text-white'
+                  }`}
+                >
+                  Progres Hari Ini
+                </p>
+                <p className="text-xs text-[#4D5E57] dark:text-[#D1E4DC]">
+                  {completedDzikr.size} dari {currentList.length} dzikir selesai
+                </p>
               </div>
-              {isComplete && <span className="material-symbols-outlined text-3xl text-amber-500">emoji_events</span>}
+              {isComplete && <Trophy className="size-6 text-gold-warm" />}
             </div>
-            <div className="w-full h-2 bg-white/60 dark:bg-black/20 rounded-full overflow-hidden">
-              <motion.div className={`h-full rounded-full ${isComplete ? 'bg-amber-500' : 'bg-primary'}`}
-                initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.5 }} />
+            <div className="w-full h-2 bg-white/80 dark:bg-black/20 rounded-full overflow-hidden">
+              <motion.div
+                className={`h-full rounded-full ${isComplete ? 'bg-gold-warm' : 'bg-primary'}`}
+                initial={{ width: 0 }}
+                animate={{ width: `${progress}%` }}
+                transition={{ duration: 0.4 }}
+              />
             </div>
             {isComplete && (
-              <p className="mt-3 text-center text-amber-700 dark:text-amber-300 font-semibold text-sm">🎉 Alhamdulillah! Target dzikir tercapai!</p>
+              <p className="mt-2.5 text-center text-gold-deep dark:text-gold font-semibold text-xs">
+                Alhamdulillah! Target dzikir waktu ini tercapai.
+              </p>
             )}
           </div>
         )}
 
         {/* Custom empty state */}
         {activeTab === 'custom' && customDzikrs.length === 0 && (
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-primary/20 p-10 text-center">
-            <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-3">
-              <span className="material-symbols-outlined text-primary text-2xl">add</span>
+          <div className="bg-white dark:bg-card-dark rounded-[20px] border border-dashed border-primary/30 p-10 text-center">
+            <div className="size-12 rounded-2xl bg-primary-soft dark:bg-primary/20 flex items-center justify-center mx-auto mb-3 text-primary">
+              <Plus className="size-6" />
             </div>
-            <p className="font-bold mb-1">Belum ada dzikir custom</p>
-            <p className="text-slate-500 text-sm">Tambahkan bacaan dzikir atau doa pribadi Anda</p>
+            <p className="font-display font-bold text-sm mb-1">Belum ada dzikir pribadi</p>
+            <p className="text-[#75857E] dark:text-[#8FB2A4] text-xs">
+              Tambahkan bacaan dzikir atau wirid harian Anda sendiri.
+            </p>
           </div>
         )}
 
         {/* Dzikr List */}
-        <div className="space-y-3">
-          {activeTab === 'sunnah' ? sunnahList.map((dzikr, i) => (
-            <motion.div key={dzikr.id}
-              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
-              onClick={() => toggleDzikr(dzikr.id, dzikr.count)}
-              className={`bg-white dark:bg-slate-900 rounded-2xl border shadow-sm p-4 cursor-pointer transition-all ${
-                completedDzikr.has(dzikr.id) ? 'border-primary/30 bg-primary/5 dark:bg-primary/10' : 'border-slate-100 dark:border-slate-800 hover:border-primary/20'
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                <div className={`mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${completedDzikr.has(dzikr.id) ? 'bg-primary' : 'border-2 border-slate-300'}`}>
-                  {completedDzikr.has(dzikr.id) && <span className="material-symbols-outlined text-white text-sm">check</span>}
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${completedDzikr.has(dzikr.id) ? 'bg-primary text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}`}>
-                      {dzikr.count}x
-                    </span>
-                    <span className="text-xs text-slate-400">{dzikr.source}</span>
-                  </div>
-                  <p className="text-right text-xl leading-loose mb-2" dir="rtl" style={{ fontFamily: 'serif' }}>{dzikr.arabic}</p>
-                  <p className="text-xs italic text-slate-500 mb-1">{dzikr.latin}</p>
-                  <p className="text-xs text-slate-600 dark:text-slate-300"><span className="font-semibold">Artinya:</span> {dzikr.translation}</p>
-                </div>
-              </div>
-            </motion.div>
-          )) : customDzikrs.map((dzikr, i) => (
-            <motion.div key={dzikr.id}
-              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
-              onClick={() => toggleDzikr(dzikr.id, dzikr.targetCount)}
-              className={`bg-white dark:bg-slate-900 rounded-2xl border shadow-sm p-4 cursor-pointer transition-all ${
-                completedDzikr.has(dzikr.id) ? 'border-primary/30 bg-primary/5 dark:bg-primary/10' : 'border-slate-100 dark:border-slate-800'
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                <div className={`mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${completedDzikr.has(dzikr.id) ? 'bg-primary' : 'border-2 border-slate-300'}`}>
-                  {completedDzikr.has(dzikr.id) && <span className="material-symbols-outlined text-white text-sm">check</span>}
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${completedDzikr.has(dzikr.id) ? 'bg-primary text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}`}>
-                        {dzikr.targetCount}x
-                      </span>
-                      <span className="font-semibold text-sm">{dzikr.title}</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {activeTab === 'sunnah'
+            ? sunnahList.map((dzikr, i) => {
+                const isDone = completedDzikr.has(dzikr.id);
+                return (
+                  <motion.div
+                    key={dzikr.id}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.03 }}
+                    onClick={() => toggleDzikr(dzikr.id, dzikr.count)}
+                    className={`bg-white dark:bg-card-dark rounded-[20px] border shadow-ns-card p-4 cursor-pointer transition-all ${
+                      isDone
+                        ? 'border-primary/40 bg-primary-soft/30 dark:bg-primary/10'
+                        : 'border-border-light dark:border-white/10 hover:border-primary/30'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div
+                        className={`mt-0.5 size-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                          isDone
+                            ? 'bg-primary text-white'
+                            : 'border-2 border-[#C5D1CA] dark:border-white/25'
+                        }`}
+                      >
+                        {isDone && <Check className="size-3.5" strokeWidth={3} />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-2">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold ${
+                              isDone
+                                ? 'bg-primary text-white'
+                                : 'bg-primary-soft dark:bg-primary/20 text-primary dark:text-primary-bright'
+                            }`}
+                          >
+                            {dzikr.count}x
+                          </span>
+                          <span className="text-[11px] text-[#75857E] dark:text-[#8FB2A4] truncate">
+                            {dzikr.source}
+                          </span>
+                        </div>
+                        <p className="font-arabic text-right text-xl leading-loose mb-2 text-emerald-deep dark:text-white">
+                          {dzikr.arabic}
+                        </p>
+                        <p className="text-[11.5px] font-semibold text-primary dark:text-primary-bright mb-1">
+                          {dzikr.latin}
+                        </p>
+                        <p className="text-xs text-[#4D5E57] dark:text-[#D1E4DC] leading-relaxed">
+                          <span className="font-semibold">Artinya:</span> {dzikr.translation}
+                        </p>
+                      </div>
                     </div>
-                    <button onClick={(e) => handleDelete(e, dzikr.id)} className="text-red-400 w-7 h-7 flex items-center justify-center rounded-full hover:bg-red-50 dark:hover:bg-red-900/20">
-                      <span className="material-symbols-outlined text-sm">delete</span>
-                    </button>
-                  </div>
-                  {dzikr.arabic && <p className="text-right text-xl leading-loose mb-2" dir="rtl" style={{ fontFamily: 'serif' }}>{dzikr.arabic}</p>}
-                  {dzikr.latin && <p className="text-xs italic text-slate-500 mb-1">{dzikr.latin}</p>}
-                  {dzikr.translation && <p className="text-xs text-slate-600 dark:text-slate-300">{dzikr.translation}</p>}
-                </div>
-              </div>
-            </motion.div>
-          ))}
+                  </motion.div>
+                );
+              })
+            : customDzikrs.map((dzikr, i) => {
+                const isDone = completedDzikr.has(dzikr.id);
+                return (
+                  <motion.div
+                    key={dzikr.id}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.03 }}
+                    onClick={() => toggleDzikr(dzikr.id, dzikr.targetCount)}
+                    className={`bg-white dark:bg-card-dark rounded-[20px] border shadow-ns-card p-4 cursor-pointer transition-all ${
+                      isDone
+                        ? 'border-primary/40 bg-primary-soft/30 dark:bg-primary/10'
+                        : 'border-border-light dark:border-white/10'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div
+                        className={`mt-0.5 size-6 rounded-full flex items-center justify-center shrink-0 ${
+                          isDone
+                            ? 'bg-primary text-white'
+                            : 'border-2 border-[#C5D1CA] dark:border-white/25'
+                        }`}
+                      >
+                        {isDone && <Check className="size-3.5" strokeWidth={3} />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold shrink-0 ${
+                                isDone
+                                  ? 'bg-primary text-white'
+                                  : 'bg-primary-soft dark:bg-primary/20 text-primary dark:text-primary-bright'
+                              }`}
+                            >
+                              {dzikr.targetCount}x
+                            </span>
+                            <span className="font-display font-semibold text-sm truncate">
+                              {dzikr.title}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => handleDelete(e, dzikr.id)}
+                            aria-label="Hapus dzikir"
+                            className="text-[#D14343] size-7 flex items-center justify-center rounded-full hover:bg-red-50 dark:hover:bg-red-900/20 shrink-0"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </div>
+                        {dzikr.arabic && (
+                          <p className="font-arabic text-right text-xl leading-loose mb-2 text-emerald-deep dark:text-white">
+                            {dzikr.arabic}
+                          </p>
+                        )}
+                        {dzikr.latin && (
+                          <p className="text-[11.5px] font-semibold text-primary dark:text-primary-bright mb-1">
+                            {dzikr.latin}
+                          </p>
+                        )}
+                        {dzikr.translation && (
+                          <p className="text-xs text-[#4D5E57] dark:text-[#D1E4DC] leading-relaxed">
+                            {dzikr.translation}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })}
         </div>
       </main>
     </div>

@@ -14,23 +14,27 @@ interface Props {
 const TEMPLATES = [
   {
     id: 'emerald',
-    name: 'Hijau',
-    bg: 'linear-gradient(135deg, #004D40 0%, #00796B 50%, #009688 100%)',
+    name: 'Zamrud Emas',
+    bg: 'linear-gradient(135deg, #042119 0%, #0A4031 55%, #062B21 100%)',
     textColor: '#ffffff',
-    subColor: 'rgba(255,255,255,0.72)',
-    badgeBg: 'rgba(255,255,255,0.18)',
-    divider: 'rgba(255,255,255,0.18)',
-    previewFrom: '#004D40',
-    previewTo: '#009688',
+    subColor: '#D1E4DC',
+    accentColor: '#E8C76A',
+    badgeBg: 'rgba(232, 199, 106, 0.16)',
+    divider: 'rgba(232, 199, 106, 0.45)',
+    borderFrame: 'rgba(232, 199, 106, 0.35)',
+    previewFrom: '#042119',
+    previewTo: '#0A4031',
   },
   {
     id: 'amber',
     name: 'Emas',
     bg: 'linear-gradient(135deg, #7B3F00 0%, #C07800 50%, #F59E0B 100%)',
     textColor: '#ffffff',
-    subColor: 'rgba(255,255,255,0.75)',
+    subColor: 'rgba(255,255,255,0.82)',
+    accentColor: '#FFF7DF',
     badgeBg: 'rgba(255,255,255,0.2)',
-    divider: 'rgba(255,255,255,0.2)',
+    divider: 'rgba(255,255,255,0.25)',
+    borderFrame: 'rgba(255,255,255,0.25)',
     previewFrom: '#7B3F00',
     previewTo: '#F59E0B',
   },
@@ -39,9 +43,11 @@ const TEMPLATES = [
     name: 'Gelap',
     bg: 'linear-gradient(135deg, #0a0f1e 0%, #1a2540 100%)',
     textColor: '#e2e8f0',
-    subColor: 'rgba(226,232,240,0.55)',
+    subColor: 'rgba(226,232,240,0.68)',
+    accentColor: '#F6C424',
     badgeBg: 'rgba(255,255,255,0.08)',
-    divider: 'rgba(255,255,255,0.1)',
+    divider: 'rgba(255,255,255,0.15)',
+    borderFrame: 'rgba(255,255,255,0.15)',
     previewFrom: '#0a0f1e',
     previewTo: '#1a2540',
   },
@@ -50,9 +56,11 @@ const TEMPLATES = [
     name: 'Ungu',
     bg: 'linear-gradient(135deg, #2D1B69 0%, #6D28D9 50%, #7C3AED 100%)',
     textColor: '#ffffff',
-    subColor: 'rgba(255,255,255,0.72)',
+    subColor: 'rgba(255,255,255,0.78)',
+    accentColor: '#FDE68A',
     badgeBg: 'rgba(255,255,255,0.15)',
-    divider: 'rgba(255,255,255,0.18)',
+    divider: 'rgba(255,255,255,0.2)',
+    borderFrame: 'rgba(255,255,255,0.22)',
     previewFrom: '#2D1B69',
     previewTo: '#7C3AED',
   },
@@ -114,8 +122,8 @@ export function HadithShareModal({ hadith, bookName, open, onClose }: Props) {
           <motion.div
             initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 320 }}
-            className="fixed bottom-0 left-0 right-0 z-50 bg-white dark:bg-[#0f1923] rounded-t-3xl shadow-2xl flex flex-col"
-            style={{ maxHeight: '90vh' }}
+            className="fixed bottom-0 left-0 right-0 z-50 bg-white dark:bg-[#0f1923] rounded-t-3xl shadow-2xl flex flex-col max-w-2xl mx-auto"
+            style={{ maxHeight: '90dvh' }}
           >
             {/* Handle bar */}
             <div className="flex justify-center pt-3 pb-1 shrink-0">
@@ -176,17 +184,17 @@ export function HadithShareModal({ hadith, bookName, open, onClose }: Props) {
               </div>
 
               {/* Actions */}
-              <div className="flex gap-3">
+              <div className="flex gap-2.5 sm:gap-3">
                 <button onClick={handleCopy}
-                  className="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl border-2 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">
-                  <span className="material-symbols-outlined text-lg">content_copy</span>
-                  Salin Teks
+                  className="flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-3 px-2 rounded-2xl border border-border-light dark:border-white/15 bg-white dark:bg-card-dark text-[#0F1B17] dark:text-[#F0F5F2] font-semibold text-xs sm:text-sm hover:bg-surface-subtle transition-all">
+                  <span className="material-symbols-outlined text-lg text-primary">content_copy</span>
+                  Salin Hadits
                 </button>
                 <button onClick={handleExport} disabled={exporting}
-                  className="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl bg-primary text-white font-bold text-sm hover:opacity-90 transition-all disabled:opacity-60">
+                  className="flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-3 px-2 rounded-2xl bg-gold text-emerald-deep font-display font-bold text-xs sm:text-sm hover:bg-gold-bright transition-all disabled:opacity-60 shadow-ns-soft">
                   {exporting
                     ? <><span className="material-symbols-outlined text-lg animate-spin">sync</span> Menyiapkan...</>
-                    : <><span className="material-symbols-outlined text-lg">download</span> Simpan / Bagikan</>}
+                    : <><span className="material-symbols-outlined text-lg">share</span> Bagikan Kartu</>}
                 </button>
               </div>
             </div>
@@ -207,39 +215,38 @@ const HadithCard = forwardRef<HTMLDivElement, CardProps>(({ hadith, bookName, te
     : hadith.translation;
 
   return (
-    <div ref={ref} style={{ background: tpl.bg, padding: '28px 24px', position: 'relative', overflow: 'hidden', width: '100%' }}>
-      {/* Decorative circles */}
-      <div style={{ position: 'absolute', top: -50, right: -50, width: 160, height: 160, borderRadius: '50%', background: 'rgba(255,255,255,0.06)', pointerEvents: 'none' }} />
-      <div style={{ position: 'absolute', bottom: -30, left: -30, width: 100, height: 100, borderRadius: '50%', background: 'rgba(255,255,255,0.05)', pointerEvents: 'none' }} />
+    <div ref={ref} style={{ background: tpl.bg, padding: '24px', position: 'relative', overflow: 'hidden', width: '100%' }}>
+      <div style={{ border: `1px solid ${tpl.borderFrame}`, borderRadius: 16, padding: '22px 18px', position: 'relative' }}>
+        <div style={{ textAlign: 'center', marginBottom: 14 }}>
+          <span style={{ display: 'inline-block', background: tpl.badgeBg, color: tpl.accentColor, fontSize: 10, fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase', padding: '4px 12px', borderRadius: 999 }}>
+            {bookName} No. {hadith.number}
+          </span>
+        </div>
 
-      {/* Badge */}
-      <div style={{ display: 'inline-block', background: tpl.badgeBg, color: tpl.textColor, fontSize: 10, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase', padding: '4px 12px', borderRadius: 999, marginBottom: 18 }}>
-        Hadits {bookName}
-      </div>
-
-      {/* Arabic */}
-      <p style={{ fontFamily: '"Amiri", Georgia, serif', fontSize: 20, lineHeight: 2.0, color: tpl.textColor, textAlign: 'right', direction: 'rtl', marginBottom: 18, wordBreak: 'break-word' }}>
-        {shortArab}
-      </p>
-
-      {/* Divider */}
-      <div style={{ height: 1, background: tpl.divider, marginBottom: 14 }} />
-
-      {/* Translation */}
-      {shortTrans && (
-        <p style={{ fontSize: 12, lineHeight: 1.7, color: tpl.subColor, fontStyle: 'italic', marginBottom: 18 }}>
-          "{shortTrans}"
+        {/* Arabic */}
+        <p style={{ fontFamily: '"Noto Sans Arabic", "Amiri", serif', fontSize: 20, lineHeight: 1.95, color: tpl.textColor, textAlign: 'center', direction: 'rtl', marginBottom: 16, wordBreak: 'break-word' }}>
+          {shortArab}
         </p>
-      )}
 
-      {/* Footer */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <p style={{ fontSize: 10, fontWeight: 700, color: tpl.subColor, letterSpacing: 1.5, textTransform: 'uppercase' }}>
-          {bookName} · No. {hadith.number}
-        </p>
-        <p style={{ fontSize: 9, color: tpl.subColor, letterSpacing: 0.5, opacity: 0.8 }}>
-          Muslim Lifestyle
-        </p>
+        {/* Divider */}
+        <div style={{ width: 72, height: 1.5, background: tpl.divider, margin: '0 auto 14px' }} />
+
+        {/* Translation */}
+        {shortTrans && (
+          <p style={{ fontSize: 12, lineHeight: 1.65, color: tpl.subColor, textAlign: 'center', marginBottom: 18 }}>
+            “{shortTrans}”
+          </p>
+        )}
+
+        {/* Footer */}
+        <div style={{ textAlign: 'center' }}>
+          <p style={{ fontSize: 10.5, fontWeight: 700, color: tpl.accentColor, letterSpacing: 1.2, textTransform: 'uppercase' }}>
+            HR. {bookName}
+          </p>
+          <p style={{ fontSize: 9.5, color: tpl.subColor, opacity: 0.75, marginTop: 4 }}>
+            NurSalam · Hadits Harian
+          </p>
+        </div>
       </div>
     </div>
   );

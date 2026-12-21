@@ -1,15 +1,17 @@
 import { motion } from 'motion/react';
-import { useStore } from '../lib/store';
 import { useNavigate } from 'react-router-dom';
+import { Bookmark, BookOpen, Heart, Trash2 } from 'lucide-react';
+import { useStore } from '../lib/store';
 import { toast } from 'sonner';
+import { PageHeader } from '../components/ui/PageHeader';
 
 export function BookmarksPage() {
   const { bookmarks, removeBookmark } = useStore();
   const navigate = useNavigate();
 
-  const handleRemove = (id: string, title: string) => {
+  const handleRemove = (id: string) => {
     removeBookmark(id);
-    toast.success(`Bookmark dihapus`);
+    toast.success('Bookmark dihapus');
   };
 
   const ayahBookmarks = bookmarks.filter((b) => b.type === 'ayah');
@@ -20,9 +22,21 @@ export function BookmarksPage() {
     new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 
   const typeConfig = {
-    ayah: { icon: 'bookmark', color: 'bg-primary/10 text-primary', label: 'Ayat Al-Quran' },
-    surah: { icon: 'menu_book', color: 'bg-blue-100 text-blue-500', label: 'Surah' },
-    doa: { icon: 'front_hand', color: 'bg-purple-100 text-purple-500', label: 'Doa' },
+    ayah: {
+      icon: Bookmark,
+      color: 'bg-primary-soft text-primary dark:bg-primary/20 dark:text-primary-bright',
+      label: "Ayat Al-Qur'an",
+    },
+    surah: {
+      icon: BookOpen,
+      color: 'bg-gold-soft text-gold-deep dark:bg-amber-900/30 dark:text-gold',
+      label: 'Surah',
+    },
+    doa: {
+      icon: Heart,
+      color: 'bg-[#E6F4F2] text-[#0C7D71] dark:bg-teal-900/30 dark:text-teal-300',
+      label: 'Doa',
+    },
   };
 
   const groups = [
@@ -32,76 +46,88 @@ export function BookmarksPage() {
   ] as const;
 
   return (
-    <div className="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen pb-24 font-display">
-      <header className="sticky top-0 z-30 bg-white/80 dark:bg-background-dark/80 backdrop-blur-md px-4 py-3 border-b border-primary/10 flex items-center justify-between">
-        <button onClick={() => navigate(-1)} className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-primary/10 transition-colors">
-          <span className="material-symbols-outlined">arrow_back</span>
-        </button>
-        <div className="text-center">
-          <h1 className="text-lg font-bold">Bookmark Saya</h1>
-          <p className="text-xs text-primary font-medium">{bookmarks.length} tersimpan</p>
-        </div>
-        <div className="w-10" />
-      </header>
+    <div className="bg-background-light dark:bg-background-dark text-[#0F1B17] dark:text-[#F0F5F2] min-h-screen pb-28">
+      <PageHeader title="Bookmark Saya" subtitle={`${bookmarks.length} ayat & bacaan tersimpan`} />
 
-      <main className="px-4 py-5">
+      <main className="px-4 sm:px-6 max-w-lg md:max-w-2xl lg:max-w-4xl mx-auto space-y-5 mt-1">
         {bookmarks.length === 0 && (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-              <span className="material-symbols-outlined text-primary text-4xl">bookmark</span>
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex flex-col items-center justify-center py-16 text-center bg-white dark:bg-card-dark rounded-[22px] border border-border-light dark:border-white/10 shadow-ns-card p-6"
+          >
+            <div className="size-16 rounded-2xl bg-primary-soft dark:bg-primary/20 flex items-center justify-center mb-4 text-primary dark:text-primary-bright">
+              <Bookmark className="size-7" />
             </div>
-            <h3 className="font-bold text-lg mb-2">Belum Ada Bookmark</h3>
-            <p className="text-slate-500 text-sm mb-6 max-w-xs">Bookmark ayat-ayat favorit saat membaca Al-Quran</p>
-            <button onClick={() => navigate('/quran')} className="bg-primary text-white font-bold px-6 py-3 rounded-xl shadow-lg shadow-primary/20">
-              Buka Al-Quran
+            <h2 className="font-display font-bold text-base mb-1">Belum Ada Bookmark</h2>
+            <p className="text-[#75857E] dark:text-[#8FB2A4] text-xs mb-5 max-w-xs">
+              Tandai ayat favorit Anda saat membaca Al-Qur&apos;an agar mudah dibuka kembali.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate('/quran')}
+              className="bg-gold hover:bg-gold-bright text-emerald-deep font-display font-bold text-xs px-6 py-3 rounded-xl shadow-ns-soft transition-colors"
+            >
+              Buka Al-Qur&apos;an
             </button>
           </motion.div>
         )}
 
-        <div className="space-y-6">
+        <div className="space-y-5">
           {groups.map(({ key, items }) => {
             if (items.length === 0) return null;
             const cfg = typeConfig[key];
+            const Icon = cfg.icon;
             return (
               <section key={key}>
-                <div className="flex items-center gap-2 mb-3">
-                  <div className={`p-1.5 rounded-lg ${cfg.color}`}>
-                    <span className="material-symbols-outlined text-sm">{cfg.icon}</span>
+                <div className="flex items-center gap-2 mb-3 px-0.5">
+                  <div className={`size-7 rounded-[10px] flex items-center justify-center ${cfg.color}`}>
+                    <Icon className="size-4" />
                   </div>
-                  <h2 className="font-bold text-sm">{cfg.label} ({items.length})</h2>
+                  <h2 className="font-display font-bold text-sm">
+                    {cfg.label} ({items.length})
+                  </h2>
                 </div>
-                <div className="space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                   {items.map((bookmark, i) => (
-                    <motion.div key={bookmark.id}
-                      initial={{ opacity: 0, x: -15 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: i * 0.05 }}
+                    <motion.div
+                      key={bookmark.id}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: i * 0.03 }}
                       onClick={() => {
                         if (bookmark.surahNumber) {
-                          navigate(`/quran/${bookmark.surahNumber}${bookmark.ayahNumber ? `#ayah-${bookmark.ayahNumber}` : ''}`);
+                          navigate(
+                            `/quran/${bookmark.surahNumber}${
+                              bookmark.ayahNumber ? `#ayah-${bookmark.ayahNumber}` : ''
+                            }`
+                          );
                         }
                       }}
-                      className="bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm p-4 flex items-center gap-3 cursor-pointer hover:border-primary/30 hover:shadow-md transition-all group"
+                      className="bg-white dark:bg-card-dark rounded-[18px] border border-border-light dark:border-white/10 shadow-ns-soft p-4 flex items-center gap-3 cursor-pointer hover:border-primary/40 transition-all group"
                     >
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${cfg.color}`}>
-                        <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>{cfg.icon}</span>
+                      <div className={`size-10 rounded-[12px] flex items-center justify-center shrink-0 ${cfg.color}`}>
+                        <Icon className="size-4" fill={key === 'ayah' ? 'currentColor' : 'none'} />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-sm truncate group-hover:text-primary transition-colors">{bookmark.title}</p>
-                        <p className="text-xs text-slate-400 mt-0.5">{formatDate(bookmark.date)}</p>
+                        <p className="font-display font-semibold text-sm truncate group-hover:text-primary transition-colors">
+                          {bookmark.title}
+                        </p>
+                        <p className="text-[11px] text-[#75857E] dark:text-[#8FB2A4] mt-0.5">
+                          {formatDate(bookmark.date)}
+                        </p>
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleRemove(bookmark.id, bookmark.title);
-                          }}
-                          className="w-8 h-8 flex items-center justify-center rounded-full text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                        >
-                          <span className="material-symbols-outlined text-sm">delete</span>
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRemove(bookmark.id);
+                        }}
+                        aria-label="Hapus Bookmark"
+                        className="size-8 flex items-center justify-center rounded-full text-[#D14343] hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors shrink-0"
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
                     </motion.div>
                   ))}
                 </div>

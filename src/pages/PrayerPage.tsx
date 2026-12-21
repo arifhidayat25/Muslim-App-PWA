@@ -1,28 +1,63 @@
 import { motion } from 'motion/react';
-import { useStore } from '../lib/store';
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Bell,
+  BookOpen,
+  Calendar,
+  CloudSun,
+  Compass,
+  FileText,
+  MapPin,
+  Moon,
+  Navigation,
+  Sun,
+  Sunrise,
+} from 'lucide-react';
+import { useStore } from '../lib/store';
 import { usePrayerTimes } from '../hooks/usePrayerTimes';
 import { useHijriDate } from '../hooks/useHijriDate';
-import { Link } from 'react-router-dom';
+import { PageHeader } from '../components/ui/PageHeader';
+import { Switch } from '../components/ui/switch';
 
 interface PrayerTimes {
-  fajr: string; sunrise: string; dhuhr: string; asr: string; maghrib: string; isha: string;
+  fajr: string;
+  sunrise: string;
+  dhuhr: string;
+  asr: string;
+  maghrib: string;
+  isha: string;
 }
 
-const PRAYER_DATA: { name: string; key: keyof PrayerTimes; icon: string; noAlert?: boolean }[] = [
-  { name: 'Subuh', key: 'fajr', icon: 'wb_twilight' },
-  { name: 'Terbit', key: 'sunrise', icon: 'light_mode', noAlert: true },
-  { name: 'Dzuhur', key: 'dhuhr', icon: 'wb_sunny' },
-  { name: 'Ashar', key: 'asr', icon: 'partly_cloudy_day' },
-  { name: 'Maghrib', key: 'maghrib', icon: 'wb_shade' },
-  { name: 'Isya', key: 'isha', icon: 'bedtime' },
+const PRAYER_DATA: { name: string; key: keyof PrayerTimes; icon: typeof Sun; noAlert?: boolean }[] = [
+  { name: 'Subuh', key: 'fajr', icon: Sunrise },
+  { name: 'Syuruq', key: 'sunrise', icon: Sun, noAlert: true },
+  { name: 'Dzuhur', key: 'dhuhr', icon: Sun },
+  { name: 'Ashar', key: 'asr', icon: CloudSun },
+  { name: 'Maghrib', key: 'maghrib', icon: Moon },
+  { name: 'Isya', key: 'isha', icon: Moon },
+];
+
+const SERVICE_LINKS = [
+  { label: 'Kiblat', path: '/qibla', icon: Compass },
+  { label: 'Kalender', path: '/calendar', icon: Calendar },
+  { label: 'Panduan', path: '/sholat', icon: BookOpen },
+  { label: 'Niat', path: '/niat', icon: FileText },
+  { label: 'Masjid', path: '/mosque-finder', icon: Navigation },
 ];
 
 export function PrayerPage() {
   const location = useStore((state) => state.location);
   const [currentTime, setCurrentTime] = useState(new Date());
-  const [nextPrayer, setNextPrayer] = useState('Dzuhur');
-  const [countdown, setCountdown] = useState({ h: 0, m: 0, s: 0 });
+  const [nextPrayer, setNextPrayer] = useState({ name: 'Dzuhur', time: '--:--' });
+  const [countdown, setCountdown] = useState({ h: 0, m: 0, s: 0, ratio: 0.75 });
+  const [alarms, setAlarms] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem('nursalam-prayer-alarms');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true };
+  });
 
   const { prayerTimes, loading: prayerLoading, error: prayerError } = usePrayerTimes(location);
   const { hijriDate, loading: hijriLoading } = useHijriDate();
@@ -35,8 +70,7 @@ export function PrayerPage() {
   useEffect(() => {
     if (!prayerTimes) return;
     const now = new Date();
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
-    const nowSeconds = currentMinutes * 60 + now.getSeconds();
+    const nowSeconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
 
     const prayersToCheck = [
       { name: 'Subuh', time: prayerTimes.fajr },
@@ -46,226 +80,255 @@ export function PrayerPage() {
       { name: 'Isya', time: prayerTimes.isha },
     ];
 
-    for (const prayer of prayersToCheck) {
-      try {
-        if (!prayer.time || typeof prayer.time !== 'string') continue;
-        const [h, m] = prayer.time.split(':').map(Number);
-        if (isNaN(h) || isNaN(m)) continue;
-        const prayerSeconds = h * 3600 + m * 60;
-        if (prayerSeconds > nowSeconds) {
-          setNextPrayer(prayer.name);
-          const diff = prayerSeconds - nowSeconds;
-          setCountdown({
-            h: Math.floor(diff / 3600),
-            m: Math.floor((diff % 3600) / 60),
-            s: diff % 60,
-          });
-          return;
+    for (let i = 0; i < prayersToCheck.length; i++) {
+      const prayer = prayersToCheck[i];
+      if (!prayer.time || typeof prayer.time !== 'string') continue;
+      const [h, m] = prayer.time.split(':').map(Number);
+      if (isNaN(h) || isNaN(m)) continue;
+      const prayerSeconds = h * 3600 + m * 60;
+      if (prayerSeconds > nowSeconds) {
+        let prevSeconds = 0;
+        if (i > 0 && prayersToCheck[i - 1].time) {
+          const [ph, pm] = prayersToCheck[i - 1].time.split(':').map(Number);
+          if (!isNaN(ph) && !isNaN(pm)) prevSeconds = ph * 3600 + pm * 60;
         }
-      } catch {}
+        const diff = prayerSeconds - nowSeconds;
+        const span = Math.max(3600, prayerSeconds - prevSeconds);
+        const ratio = Math.min(0.95, Math.max(0.12, 1 - diff / span));
+        setNextPrayer({ name: prayer.name, time: prayer.time });
+        setCountdown({
+          h: Math.floor(diff / 3600),
+          m: Math.floor((diff % 3600) / 60),
+          s: diff % 60,
+          ratio,
+        });
+        return;
+      }
     }
-    // Next day fajr
-    setNextPrayer('Subuh');
-    const [h, m] = (prayerTimes.fajr || '04:00').split(':').map(Number);
-    const fajrSeconds = h * 3600 + m * 60;
+
+    const fajrTime = prayerTimes.fajr || '04:30';
+    setNextPrayer({ name: 'Subuh', time: fajrTime });
+    const [h, m] = fajrTime.split(':').map(Number);
+    const fajrSeconds = (isNaN(h) ? 4 : h) * 3600 + (isNaN(m) ? 30 : m) * 60;
     const diff = 86400 - nowSeconds + fajrSeconds;
-    setCountdown({ h: Math.floor(diff / 3600), m: Math.floor((diff % 3600) / 60), s: diff % 60 });
+    const ratio = Math.min(0.95, Math.max(0.12, 1 - diff / (9 * 3600)));
+    setCountdown({ h: Math.floor(diff / 3600), m: Math.floor((diff % 3600) / 60), s: diff % 60, ratio });
   }, [currentTime, prayerTimes]);
+
+  const toggleAlarm = (key: string) => {
+    setAlarms((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        localStorage.setItem('nursalam-prayer-alarms', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
 
   const getActivePrayer = () => {
     if (!prayerTimes) return '';
     const now = new Date();
     const nowSeconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
-
     const getSeconds = (timeStr?: string) => {
       if (!timeStr) return -1;
       const [h, m] = timeStr.split(':').map(Number);
       return h * 3600 + m * 60;
     };
-
     const schedule = [
       { name: 'Isya', time: getSeconds(prayerTimes.isha) },
       { name: 'Maghrib', time: getSeconds(prayerTimes.maghrib) },
       { name: 'Ashar', time: getSeconds(prayerTimes.asr) },
       { name: 'Dzuhur', time: getSeconds(prayerTimes.dhuhr) },
-      { name: 'Terbit', time: getSeconds(prayerTimes.sunrise) },
+      { name: 'Syuruq', time: getSeconds(prayerTimes.sunrise) },
       { name: 'Subuh', time: getSeconds(prayerTimes.fajr) },
     ];
-
-    // Find the first prayer whose time has already passed today
     for (const prayer of schedule) {
-      if (prayer.time !== -1 && nowSeconds >= prayer.time) {
-        return prayer.name;
-      }
+      if (prayer.time !== -1 && nowSeconds >= prayer.time) return prayer.name;
     }
-    
-    // If before Fajr, the active prayer is still Isha from the previous day
     return 'Isya';
   };
 
-  const formatTime = (key: string | number | symbol) => {
+  const formatTime = (key: keyof PrayerTimes) => {
     if (!prayerTimes) return '--:--';
-    const val = (prayerTimes as any)[String(key)];
-    return val || '--:--';
+    return prayerTimes[key] || '--:--';
   };
 
   const pad = (n: number) => String(n).padStart(2, '0');
+  const activePrayer = getActivePrayer();
 
   return (
-    <div className="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen flex flex-col font-display">
-      {/* Header */}
-      <header className="bg-white dark:bg-slate-900/50 px-4 pt-6 pb-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary">location_on</span>
-            <div>
-              <h2 className="text-lg font-bold leading-tight">{location.city}, {location.country}</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                {hijriLoading ? 'Memuat...' : hijriDate}
-              </p>
-            </div>
+    <div className="bg-background-light dark:bg-background-dark text-[#0F1B17] dark:text-[#F0F5F2] min-h-screen flex flex-col pb-28">
+      <PageHeader
+        title="Jadwal Sholat"
+        subtitle={hijriLoading ? 'Memuat kalender...' : hijriDate}
+        showBack={false}
+        rightElement={
+          <Link
+            to="/calendar"
+            aria-label="Kalender Islami"
+            className="size-[38px] rounded-[13px] bg-white dark:bg-card-dark border border-border-light dark:border-white/10 shadow-ns-soft flex items-center justify-center text-primary dark:text-primary-bright"
+          >
+            <Calendar className="size-[18px]" />
+          </Link>
+        }
+      />
+
+      <main className="flex-1 px-4 sm:px-6 max-w-lg md:max-w-2xl lg:max-w-4xl w-full mx-auto space-y-4 mt-1">
+        {/* City Picker Bar */}
+        <div className="flex items-center justify-between gap-2 bg-white dark:bg-card-dark rounded-[14px] border border-border-light dark:border-white/10 shadow-ns-soft px-3.5 py-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <MapPin className="size-4 text-primary shrink-0" />
+            <span className="text-xs font-semibold truncate">
+              {location.city}, {location.country}
+            </span>
           </div>
-          <Link to="/calendar" className="text-primary text-sm font-bold bg-primary/10 px-3 py-1.5 rounded-lg">
-            Kalender
+          <Link
+            to="/menu"
+            className="px-3 py-1 rounded-full bg-primary-soft dark:bg-primary/20 text-primary dark:text-primary-bright text-[10.5px] font-bold shrink-0"
+          >
+            Ganti Kota
           </Link>
         </div>
-      </header>
 
-      {/* Main Content */}
-      <main className="flex-1 px-4 py-4 space-y-6 overflow-y-auto pb-24">
-        {/* Next Prayer Countdown Widget */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden bg-primary rounded-xl p-6 text-white shadow-lg shadow-primary/20"
-        >
-          {/* Decorative */}
-          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16 blur-2xl" />
-          <div className="absolute bottom-0 left-0 w-24 h-24 bg-black/10 rounded-full -ml-12 -mb-12 blur-xl" />
-          <div className="relative z-10 text-center">
-            <p className="text-sm font-medium opacity-90 mb-1">Sholat Berikutnya: {nextPrayer}</p>
-            <div className="flex justify-center gap-3 py-4">
-              {[
-                { label: 'Jam', val: countdown.h },
-                { label: 'Menit', val: countdown.m },
-                { label: 'Detik', val: countdown.s },
-              ].map((item, i) => (
-                <div key={item.label} className="flex items-center gap-3">
-                  {i > 0 && <div className="text-2xl font-bold flex items-center mb-5">:</div>}
-                  <div className="flex flex-col items-center">
-                    <div className="bg-white/20 backdrop-blur-md rounded-lg w-14 h-14 flex items-center justify-center">
-                      <span className="text-2xl font-bold">{pad(item.val)}</span>
-                    </div>
-                    <span className="text-[10px] mt-1 font-medium uppercase tracking-wider">{item.label}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-            {prayerError && (
-              <div className="mt-2 flex items-center justify-center gap-2 text-xs bg-white/10 w-fit mx-auto px-3 py-1 rounded-full">
-                <span className="material-symbols-outlined text-sm">wifi_off</span>
-                <span>Data offline</span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-5 space-y-4">
+            {/* Hero Countdown Card (Screen 09) */}
+            <motion.section
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="relative overflow-hidden bg-grad-emerald-hero rounded-[24px] p-4 sm:p-5 text-white shadow-ns-card flex items-center justify-between gap-3 sm:gap-4"
+            >
+              <div className="absolute -right-8 -top-8 size-36 rounded-full bg-gold/15 pointer-events-none" />
+              <div className="relative z-10 min-w-0">
+                <span className="inline-block px-2.5 py-1 rounded-full bg-white/15 text-gold text-[9.5px] font-bold tracking-wider uppercase">
+                  Waktu Sholat Berikutnya
+                </span>
+                <h2 className="font-display font-bold text-xl sm:text-2xl mt-2 leading-tight">
+                  {prayerLoading ? 'Memuat...' : `${nextPrayer.name} · ${nextPrayer.time}`}
+                </h2>
+                <p className="text-xs sm:text-[13px] font-semibold text-[#D1E4DC] mt-1.5 tabular-nums">
+                  {pad(countdown.h)} : {pad(countdown.m)} : {pad(countdown.s)} menuju adzan
+                </p>
+                {prayerError && (
+                  <p className="text-[10.5px] text-gold mt-1">Menggunakan data offline</p>
+                )}
               </div>
-            )}
-          </div>
-        </motion.div>
 
-        {/* Prayer Times List */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-bold text-slate-800 dark:text-slate-100">Jadwal Sholat</h3>
-            <Link to="/calendar" className="flex items-center gap-1 text-primary text-sm font-semibold">
-              <span className="material-symbols-outlined text-sm">calendar_month</span>
-              Kalender
-            </Link>
-          </div>
+              <div className="relative size-[68px] sm:size-[74px] shrink-0 flex items-center justify-center">
+                <svg className="size-full -rotate-90" viewBox="0 0 72 72">
+                  <circle cx="36" cy="36" r="30" fill="none" stroke="rgba(255,255,255,0.16)" strokeWidth="7" />
+                  <circle
+                    cx="36"
+                    cy="36"
+                    r="30"
+                    fill="none"
+                    stroke="#F6C424"
+                    strokeWidth="7"
+                    strokeLinecap="round"
+                    strokeDasharray={2 * Math.PI * 30}
+                    strokeDashoffset={2 * Math.PI * 30 * (1 - countdown.ratio)}
+                  />
+                </svg>
+                <Bell className="size-5 sm:size-6 text-gold absolute" />
+              </div>
+            </motion.section>
 
-          {PRAYER_DATA.map((prayer, i) => {
-            const isActive = prayer.name === getActivePrayer();
-            const timeStr = formatTime(prayer.key);
-            
-            // Calculate dynamic status
-            let statusText = '';
-            let statusColor = '';
-            
-            if (isActive) {
-              statusText = `Sedang waktu ${prayer.name}`;
-              statusColor = 'text-primary font-semibold';
-            } else if (prayer.name === nextPrayer) {
-              statusText = `Menuju ${prayer.name}`;
-              statusColor = 'text-amber-500 font-medium';
-            } else {
-              // Check if it's passed or upcoming (not next)
-              if (prayerTimes && timeStr !== '--:--') {
-                const now = new Date();
-                const nowMins = now.getHours() * 60 + now.getMinutes();
-                const [h, m] = timeStr.split(':').map(Number);
-                const prayerMins = h * 60 + m;
-                
-                if (nowMins >= prayerMins) {
-                  statusText = 'Telah berlalu';
-                  statusColor = 'text-slate-400 dark:text-slate-500';
-                } else {
-                  statusText = 'Akan datang';
-                  statusColor = 'text-slate-400 dark:text-slate-500';
-                }
-              }
-            }
-
-            return (
-              <motion.div
-                key={prayer.name}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.05 }}
-                className={`flex items-center justify-between p-4 rounded-xl border shadow-sm ${
-                  isActive
-                    ? 'bg-primary/5 dark:bg-primary/10 border-2 border-primary ring-4 ring-primary/5'
-                    : 'bg-white dark:bg-slate-900 border-transparent'
-                }`}
-              >
-                <div className="flex items-center gap-4">
-                  <div className={`p-2 rounded-lg ${isActive ? 'bg-primary text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}`}>
-                    <span
-                      className="material-symbols-outlined"
-                      style={{ fontVariationSettings: isActive ? "'FILL' 1" : "'FILL' 0" }}
-                    >
-                      {prayer.icon}
+            {/* Quick Layanan Strip */}
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+              {SERVICE_LINKS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className="flex flex-col items-center justify-center py-2.5 px-0.5 sm:px-1.5 rounded-[14px] bg-white dark:bg-card-dark border border-border-light dark:border-white/10 shadow-ns-soft hover:border-primary/40 transition-colors min-w-0"
+                  >
+                    <Icon className="size-4 text-primary dark:text-primary-bright mb-1 shrink-0" />
+                    <span className="text-[9.5px] sm:text-[10.5px] font-semibold text-[#4D5E57] dark:text-[#D1E4DC] truncate max-w-full">
+                      {item.label}
                     </span>
-                  </div>
-                  <div>
-                    <p className={`font-bold ${isActive ? 'text-primary' : 'text-slate-700 dark:text-slate-200'}`}>{prayer.name}</p>
-                    <p className={`text-xs ${statusColor}`}>{statusText}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <p className={`font-bold ${isActive ? 'text-primary' : 'text-slate-700 dark:text-slate-200'}`}>
-                    {timeStr}
-                  </p>
-                  {!prayer.noAlert && (
-                    <button className={isActive ? 'text-primary' : 'text-slate-400 hover:text-primary transition-colors'}>
-                      <span
-                        className="material-symbols-outlined"
-                        style={{ fontVariationSettings: isActive ? "'FILL' 1" : "'FILL' 0" }}
-                      >
-                        {isActive ? 'notifications_active' : 'notifications_none'}
-                      </span>
-                    </button>
-                  )}
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
 
-        {/* Calendar CTA */}
-        <Link
-          to="/calendar"
-          className="w-full py-4 bg-white dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center gap-2 text-slate-600 dark:text-slate-400 font-medium text-sm"
-        >
-          <span className="material-symbols-outlined text-primary">event_repeat</span>
-          Lihat Kalender Islam Bulanan
-        </Link>
+          {/* Full Prayer Schedule Card */}
+          <section className="lg:col-span-7 bg-white dark:bg-card-dark rounded-[22px] border border-border-light dark:border-white/10 shadow-ns-card p-2 sm:p-2.5 space-y-1.5">
+            {PRAYER_DATA.map((prayer) => {
+              const isNow = prayer.name === activePrayer;
+              const isNext = prayer.name === nextPrayer.name;
+              const Icon = prayer.icon;
+              const timeStr = formatTime(prayer.key);
+              const isOn = !!alarms[prayer.key];
+
+              return (
+                <div
+                  key={prayer.key}
+                  className={`flex items-center justify-between gap-2 px-2.5 sm:px-3 py-3 rounded-[14px] transition-all ${
+                    isNow
+                      ? 'bg-primary-soft dark:bg-primary/20 border border-primary/40'
+                      : 'hover:bg-surface-subtle dark:hover:bg-white/5'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <div
+                      className={`size-8 sm:size-9 rounded-[11px] flex items-center justify-center shrink-0 ${
+                        isNow
+                          ? 'bg-white dark:bg-card-dark text-primary shadow-ns-soft'
+                          : 'bg-surface-subtle dark:bg-white/5 text-[#75857E]'
+                      }`}
+                    >
+                      <Icon className="size-4 sm:size-[18px]" />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <span
+                        className={`text-[13px] sm:text-[13.5px] ${
+                          isNow
+                            ? 'font-bold text-emerald-deep dark:text-white'
+                            : 'font-semibold text-[#0F1B17] dark:text-[#F0F5F2]'
+                        }`}
+                      >
+                        {prayer.name}
+                      </span>
+                      {isNow && (
+                        <span className="px-2 py-0.5 rounded-full bg-primary text-white text-[9px] font-bold">
+                          Sekarang
+                        </span>
+                      )}
+                      {!isNow && isNext && (
+                        <span className="px-2 py-0.5 rounded-full bg-gold-soft text-gold-deep text-[9px] font-bold">
+                          Berikutnya
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <span
+                      className={`text-xs sm:text-[13px] tabular-nums ${
+                        isNow
+                          ? 'font-bold text-emerald-deep dark:text-white'
+                          : 'font-semibold text-[#4D5E57] dark:text-[#D1E4DC]'
+                      }`}
+                    >
+                      {timeStr} <span className="hidden min-[360px]:inline">WIB</span>
+                    </span>
+                    {!prayer.noAlert ? (
+                      <Switch
+                        checked={isOn}
+                        onCheckedChange={() => toggleAlarm(prayer.key)}
+                        aria-label={`Alarm ${prayer.name}`}
+                      />
+                    ) : (
+                      <div className="w-9" />
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        </div>
       </main>
     </div>
   );
